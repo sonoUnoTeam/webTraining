@@ -3428,3 +3428,86 @@ msgid "%(counter)s trainee"
 msgid_plural "%(counter)s trainees"
 msgstr[0] "%(counter)s aprendiz"
 msgstr[1] "%(counter)s aprendices"
+
+# Biblioteca de archivos (admin)
+msgid "No file chosen"
+msgstr "Ningún archivo elegido"
+
+msgid "Browse library"
+msgstr "Buscar en la biblioteca"
+
+msgid "Or reuse a sound"
+msgstr "O reutilizar un sonido"
+
+msgid "Pick a sound already on the server instead of uploading it again."
+msgstr "Elegí un sonido que ya está en el servidor en lugar de volver a subirlo."
+
+msgid "Or reuse an image"
+msgstr "O reutilizar una imagen"
+
+msgid "Pick an image already on the server instead of uploading it again."
+msgstr "Elegí una imagen que ya está en el servidor en lugar de volver a subirla."
+
+msgid "Upload a file or choose one from the library, not both."
+msgstr "Subí un archivo o elegí uno de la biblioteca, no ambas cosas."
+
+msgid "This file is not in the media library."
+msgstr "Este archivo no está en la biblioteca de archivos."
+
+msgid "Media library"
+msgstr "Biblioteca de archivos"
+
+msgid "Choose a file to use it in the question. The window closes and the file is selected in the form; save the question to apply it."
+msgstr "Elegí un archivo para usarlo en la pregunta. La ventana se cierra y el archivo queda seleccionado en el formulario; guardá la pregunta para aplicarlo."
+
+msgid "Images and sounds already on the server. To reuse one, use “Browse library” in the question form. Uploading the same file again does not create a copy."
+msgstr "Imágenes y sonidos que ya están en el servidor. Para reutilizar uno, usá “Buscar en la biblioteca” en el formulario de la pregunta. Volver a subir el mismo archivo no crea una copia."
+
+msgid "File type"
+msgstr "Tipo de archivo"
+
+msgid "File name"
+msgstr "Nombre del archivo"
+
+msgid "Usage"
+msgstr "Uso"
+
+msgid "All"
+msgstr "Todos"
+
+msgid "Used by questions"
+msgstr "Usados por preguntas"
+
+msgid "Not used"
+msgstr "Sin usar"
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Not used by any question"
+msgstr "Ninguna pregunta lo usa"
+
+msgid "Use this file"
+msgstr "Usar este archivo"
+
+msgid "No files match the search."
+msgstr "Ningún archivo coincide con la búsqueda."
+
+msgid "Pages"
+msgstr "Páginas"
+
+msgid "Page %(number)s of %(total)s"
+msgstr "Página %(number)s de %(total)s"
+
+msgid "The question form is no longer open."
+msgstr "El formulario de la pregunta ya no está abierto."
+
+msgid "%(counter)s file"
+msgid_plural "%(counter)s files"
+msgstr[0] "%(counter)s archivo"
+msgstr[1] "%(counter)s archivos"
+
+msgid "Used by %(counter)s question"
+msgid_plural "Used by %(counter)s questions"
+msgstr[0] "Usado por %(counter)s pregunta"
+msgstr[1] "Usado por %(counter)s preguntas"

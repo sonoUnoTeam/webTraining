@@ -12,6 +12,8 @@ from modeltranslation.settings import AVAILABLE_LANGUAGES
 
 from userApp.models import Trainee
 
+from .media_storage import question_media_storage
+
 
 class AutoOrderMixin(models.Model):
     """
@@ -330,12 +332,20 @@ class TrainingQuestion(AutoOrderMixin):
         TrainingBlock, on_delete=models.CASCADE, null=True, verbose_name=_("block")
     )
     question = models.CharField(_("question text"), max_length=255, null=True)
+    # Una copia por contenido (media_storage.py): varias preguntas pueden compartir el archivo, así que
+    # no se borra al borrar o editar la pregunta; los que quedan sin uso los aparta `media_cleanup`
     deploy_image = models.ImageField(
-        _("image"), upload_to="trainingApp/images", blank=True
+        _("image"),
+        upload_to="trainingApp/images",
+        storage=question_media_storage,
+        max_length=255,
+        blank=True,
     )
     deploy_sound = models.FileField(
         _("sound"),
         upload_to="trainingApp/sound",
+        storage=question_media_storage,
+        max_length=255,
         blank=True,
         validators=[FileExtensionValidator(allowed_extensions=["mp3", "wav"])],
     )

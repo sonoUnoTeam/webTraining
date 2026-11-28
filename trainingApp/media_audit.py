@@ -7,26 +7,14 @@ Un mismo archivo puede estar en varias preguntas (por ejemplo, tras duplicar un 
 """
 
 import csv
-import hashlib
 import os
 from collections import defaultdict
 from dataclasses import dataclass, field
 
 from django.conf import settings
 
+from .media_storage import MEDIA_FOLDERS, file_sha256, is_excluded
 from .models import TrainingQuestion
-
-MEDIA_FOLDERS = ("trainingApp/images", "trainingApp/sound")
-# Archivos de la página del tutorial: los usan las plantillas, no las preguntas
-EXCLUDED_FOLDERS = ("trainingApp/images/tutorial", "trainingApp/sound/tutorial")
-
-
-def file_sha256(path):
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def human_size(size):
@@ -35,13 +23,6 @@ def human_size(size):
             return f"{size:.1f} {unit}"
         size /= 1024
     return f"{size:.1f} TB"
-
-
-def is_excluded(relative_dir):
-    return any(
-        relative_dir == folder or relative_dir.startswith(folder + "/")
-        for folder in EXCLUDED_FOLDERS
-    )
 
 
 @dataclass
