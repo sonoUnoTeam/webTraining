@@ -64,8 +64,32 @@ jobs:
           branch=$(sudo -u "$DEPLOY_USER" git -C "$DEPLOY_PATH" rev-parse --abbrev-ref HEAD)
           if [ "$branch" != "main" ]; then echo "::error::Server checkout is on '$branch', expected 'main'"; exit 1; fi
 
-          # Cambios locales en archivos versionados harían fallar el pull (o se perderían): frenar y avisar
-          dirty=$(sudo -u "$DEPLOY_USER" git -C "$DEPLOY_PATH" status --porcelain --untracked-files=no)
+          # Traer main antes de revisar el estado: hace falta saber qué versiona el commit a desplegar
+          sudo -u "$DEPLOY_USER" git -C "$DEPLOY_PATH" fetch origin main
+          sudo -u "$DEPLOY_USER" git -C "$DEPLOY_PATH" cat-file -e "$TARGET_SHA^{commit}" \
+            || { echo "::error::Commit $TARGET_SHA not found in origin"; exit 1; }
+
+          # Cambios locales en archivos versionados harían fallar el pull (o se perderían): frenar y avisar.
+          # Excepción: media/ es contenido subido y no se versiona. Un archivo de media/ que el servidor borró
+          # (p. ej. media_cleanup) y que el commit a desplegar ya no versiona no frena: el merge lo acepta.
+          sudo -u "$DEPLOY_USER" git -C "$DEPLOY_PATH" status --porcelain -z --untracked-files=no > "$RUNNER_TEMP/status"
+          dirty=""
+          skipped=0
+          while IFS= read -r -d '' entry; do
+            state="${entry:0:2}"
+            path="${entry:3}"
+            # Renombres y copias traen la ruta de origen en el campo siguiente
+            case "$state" in R* | C*) IFS= read -r -d '' _ || true ;; esac
+            if [ "$state" = " D" ] && [[ "$path" == media/* ]] \
+              && ! sudo -u "$DEPLOY_USER" git -C "$DEPLOY_PATH" cat-file -e "$TARGET_SHA:$path" 2>/dev/null; then
+              skipped=$((skipped + 1))
+              continue
+            fi
+            dirty+="$state $path"$'\n'
+          done < "$RUNNER_TEMP/status"
+          if [ "$skipped" -gt 0 ]; then
+            echo "Ignoring $skipped files deleted from media/ that the new commit no longer tracks"
+          fi
           if [ -n "$dirty" ]; then
             echo "::error::Server has local changes in tracked files. Commit them to the repo or discard them before deploying:"
             echo "$dirty"
@@ -180,7 +204,22 @@ jobs:
         run: |
           set -euo pipefail
           sudo -u "$DEPLOY_USER" git -C "$DEPLOY_PATH" fetch origin main
+
+          # El merge borra del disco los archivos que el commit nuevo deja de versionar. En media/ son
+          # archivos subidos que pueden estar en uso: se apartan antes y se reponen después (sin pisar nada).
+          prev="${{ steps.precheck.outputs.prev_sha }}"
+          keep=$(sudo -u "$DEPLOY_USER" mktemp)
+          trap 'sudo -u "$DEPLOY_USER" rm -f "$keep"' EXIT
+          sudo -u "$DEPLOY_USER" git -C "$DEPLOY_PATH" diff --name-only -z --no-renames --diff-filter=D "$prev" "$TARGET_SHA" -- media/ \
+            | sudo -u "$DEPLOY_USER" tar -C "$DEPLOY_PATH" --null --files-from=- --ignore-failed-read -cf "$keep" 2>/dev/null
+
           sudo -u "$DEPLOY_USER" git -C "$DEPLOY_PATH" merge --ff-only "$TARGET_SHA"
+
+          kept=$(sudo -u "$DEPLOY_USER" tar -tf "$keep" | wc -l)
+          if [ "$kept" -gt 0 ]; then
+            sudo -u "$DEPLOY_USER" tar -C "$DEPLOY_PATH" --skip-old-files -xf "$keep"
+            echo "Kept $kept media files that are no longer tracked by git"
+          fi
           sudo -u "$DEPLOY_USER" git -C "$DEPLOY_PATH" log -1 --oneline
 
       - name: Install dependencies
