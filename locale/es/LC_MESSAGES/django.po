@@ -3518,3 +3518,246 @@ msgid "Used by %(counter)s question"
 msgid_plural "Used by %(counter)s questions"
 msgstr[0] "Usado por %(counter)s pregunta"
 msgstr[1] "Usado por %(counter)s preguntas"
+
+# Exportación del progreso de los aprendices (trainingApp/progress_report.py)
+msgid "Yes"
+msgstr "Sí"
+
+msgid "No"
+msgstr "No"
+
+msgid "Not passed"
+msgstr "No aprobado"
+
+msgid "Not started"
+msgstr "Sin empezar"
+
+msgid "Full name"
+msgstr "Nombre completo"
+
+msgid "Educational level"
+msgstr "Nivel educativo"
+
+msgid "Registered on"
+msgstr "Registrado el"
+
+msgid "Last login"
+msgstr "Último ingreso"
+
+msgid "No final exam"
+msgstr "Sin examen final"
+
+msgid "Not passed (can retry)"
+msgstr "No aprobado (puede reintentar)"
+
+msgid "Not passed (no attempts left)"
+msgstr "No aprobado (sin intentos)"
+
+msgid "Locked: trainings pending"
+msgstr "Bloqueado: entrenamientos pendientes"
+
+msgid "Locked: average below the required"
+msgstr "Bloqueado: promedio menor al requerido"
+
+#, python-format
+msgid "Final exam: %(training)s"
+msgstr "Examen final: %(training)s"
+
+msgid "Course status"
+msgstr "Estado del curso"
+
+msgid "Sees the course"
+msgstr "Ve el curso"
+
+msgid "Progress status"
+msgstr "Estado del avance"
+
+msgid "Progress (%)"
+msgstr "Avance (%)"
+
+msgid "Trainings done"
+msgstr "Entrenamientos hechos"
+
+msgid "Trainings in the course"
+msgstr "Entrenamientos del curso"
+
+msgid "Trainings passed"
+msgstr "Entrenamientos aprobados"
+
+msgid "Average of best scores (%)"
+msgstr "Promedio de mejores puntajes (%)"
+
+msgid "Average required for the final exam (%)"
+msgstr "Promedio requerido para el examen final (%)"
+
+msgid "Next step"
+msgstr "Próximo paso"
+
+msgid "Final exam status"
+msgstr "Estado del examen final"
+
+msgid "Final exam best score (%)"
+msgstr "Mejor puntaje del examen final (%)"
+
+msgid "Final exam attempts used"
+msgstr "Intentos usados del examen final"
+
+msgid "Time spent (min)"
+msgstr "Tiempo empleado (min)"
+
+msgid "First activity"
+msgstr "Primera actividad"
+
+msgid "Days since last activity"
+msgstr "Días desde la última actividad"
+
+msgid "No courses"
+msgstr "Sin cursos"
+
+msgid "Course progress"
+msgstr "Avance por curso"
+
+msgid "Attempts used"
+msgstr "Intentos usados"
+
+msgid "Attempts allowed"
+msgstr "Intentos permitidos"
+
+msgid "Best score (%)"
+msgstr "Mejor puntaje (%)"
+
+msgid "Passing score (%)"
+msgstr "Puntaje para aprobar (%)"
+
+msgid "Last score (%)"
+msgstr "Último puntaje (%)"
+
+msgid "Correct answers (last attempt)"
+msgstr "Respuestas correctas (último intento)"
+
+msgid "Incorrect answers (last attempt)"
+msgstr "Respuestas incorrectas (último intento)"
+
+msgid "First attempt"
+msgstr "Primer intento"
+
+msgid "Last attempt"
+msgstr "Último intento"
+
+msgid "Progress by training"
+msgstr "Avance por entrenamiento"
+
+msgid "Not in the course anymore"
+msgstr "Ya no está en el curso"
+
+msgid "File format"
+msgstr "Formato de archivo"
+
+msgid "Attempt no."
+msgstr "Intento n.º"
+msgid "Trainings failed"
+msgstr "Entrenamientos desaprobados"
+
+# Sección Exportaciones del admin (trainingApp/exports.py)
+msgid "Trainee group"
+msgstr "Grupo de aprendices"
+
+msgid "All groups"
+msgstr "Todos los grupos"
+
+msgid "All courses"
+msgstr "Todos los cursos"
+
+msgid "From"
+msgstr "Desde"
+
+msgid "To"
+msgstr "Hasta"
+
+msgid "The end date must be after the start date."
+msgstr "La fecha final debe ser posterior a la inicial."
+
+msgid "Score (%)"
+msgstr "Puntaje (%)"
+
+msgid "Correct answers"
+msgstr "Respuestas correctas"
+
+msgid "Incorrect answers"
+msgstr "Respuestas incorrectas"
+
+msgid "Attempt started"
+msgstr "Inicio del intento"
+
+msgid "Question ID"
+msgstr "ID de pregunta"
+
+msgid "Selected option"
+msgstr "Opción elegida"
+
+msgid "Stars"
+msgstr "Estrellas"
+
+msgid "Course rating"
+msgstr "Valoración del curso"
+
+msgid "Training method"
+msgstr "Método de entrenamiento"
+
+msgid "Explanations"
+msgstr "Explicaciones"
+
+msgid "Progress by course"
+msgstr "Avance por curso"
+
+msgid "One row per trainee and course: progress, trainings passed and failed, average, next step, final exam and last activity. For follow-up."
+msgstr "Una fila por aprendiz y curso: avance, entrenamientos aprobados y desaprobados, promedio, próximo paso, examen final y última actividad. Para el seguimiento."
+
+msgid "One row per trainee, course and training (including the final exam): result, attempts used, best and last score. Shows where each trainee gets stuck."
+msgstr "Una fila por aprendiz, curso y entrenamiento (incluido el examen final): resultado, intentos usados, mejor y último puntaje. Muestra dónde se traba cada aprendiz."
+
+msgid "One row per attempt: attempt number, start date, result, score, correct and incorrect answers and time spent."
+msgstr "Una fila por intento: número de intento, fecha de inicio, resultado, puntaje, respuestas correctas e incorrectas y tiempo empleado."
+
+msgid "One row per answered question: trainee, course, training, attempt, block, question, selected option and whether it was correct. For statistical analysis."
+msgstr "Una fila por pregunta respondida: aprendiz, curso, entrenamiento, intento, bloque, pregunta, opción elegida y si fue correcta. Para análisis estadístico."
+
+msgid "One row per survey answered at the end of a training: stars and opinions."
+msgstr "Una fila por encuesta respondida al terminar un entrenamiento: estrellas y opiniones."
+
+msgid "attempts"
+msgstr "intentos"
+
+msgid "surveys"
+msgstr "encuestas"
+
+msgid "group"
+msgstr "grupo"
+
+msgid "dates"
+msgstr "fechas"
+
+msgid "Data exports"
+msgstr "Exportar datos"
+
+msgid "Exports"
+msgstr "Exportaciones"
+
+msgid "Choose the filters and download the data you need. Each export uses only the filters listed in its card; the number shows how many rows it starts from with the current filters."
+msgstr "Elegí los filtros y descargá los datos que necesites. Cada exportación usa solo los filtros que figuran en su tarjeta; el número indica de cuántos registros parte con los filtros actuales."
+
+msgid "Filters"
+msgstr "Filtros"
+
+msgid "Apply filters"
+msgstr "Aplicar filtros"
+
+msgid "Filters it uses:"
+msgstr "Filtros que usa:"
+
+msgid "Download"
+msgstr "Descargar"
+
+msgid "Dates start with the last month. Clear them to export the whole history."
+msgstr "Las fechas arrancan con el último mes. Vacialas para exportar todo el historial."
+
