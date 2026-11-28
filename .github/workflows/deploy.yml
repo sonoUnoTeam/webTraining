@@ -64,6 +64,11 @@ jobs:
           branch=$(sudo -u "$DEPLOY_USER" git -C "$DEPLOY_PATH" rev-parse --abbrev-ref HEAD)
           if [ "$branch" != "main" ]; then echo "::error::Server checkout is on '$branch', expected 'main'"; exit 1; fi
 
+          # Traer main y verificar que el commit a desplegar exista antes de tocar nada
+          sudo -u "$DEPLOY_USER" git -C "$DEPLOY_PATH" fetch origin main
+          sudo -u "$DEPLOY_USER" git -C "$DEPLOY_PATH" cat-file -e "$TARGET_SHA^{commit}" \
+            || { echo "::error::Commit $TARGET_SHA not found in origin"; exit 1; }
+
           # Cambios locales en archivos versionados harían fallar el pull (o se perderían): frenar y avisar
           dirty=$(sudo -u "$DEPLOY_USER" git -C "$DEPLOY_PATH" status --porcelain --untracked-files=no)
           if [ -n "$dirty" ]; then
