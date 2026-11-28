@@ -5,6 +5,7 @@ Centraliza las validaciones que antes estaban repartidas entre las vistas, para 
 entrar directo por URL a cualquier paso del training aplique las mismas reglas que la UI.
 """
 
+from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -84,9 +85,62 @@ def training_in_course(course, training_id):
     )
 
 
+def current_trainee_course(trainee, course):
+    """
+    Vuelta activa del trainee en el curso (la crea si no existe). Las vueltas anteriores quedan
+    archivadas al reiniciar el curso desde el admin (`restart_course`).
+    """
+    runs = TraineeCourse.objects.filter(trainee=trainee, course=course)
+    current = runs.filter(is_current=True).first()
+    if current is not None:
+        return current
+    next_run = (runs.aggregate(last=Max("run_number"))["last"] or 0) + 1
+    # Si dos pedidos la crean a la vez, la restricción única (trainee, course, run_number) hace
+    # fallar a uno y get_or_create devuelve la que creó el otro
+    current, _created = TraineeCourse.objects.get_or_create(
+        trainee=trainee,
+        course=course,
+        is_current=True,
+        defaults={"run_number": next_run},
+    )
+    return current
+
+
+def restart_course(trainee_course):
+    """
+    Archiva la vuelta activa del trainee en el curso y crea una nueva desde cero.
+    Los intentos de la vuelta archivada se conservan (historial, exportaciones) pero ya no
+    cuentan para las reglas. Devuelve la vuelta nueva, o None si la vuelta no es la activa o
+    todavía no tiene intentos (no hay nada que reiniciar).
+    """
+    with transaction.atomic():
+        current = (
+            TraineeCourse.objects.select_for_update()
+            .filter(pk=trainee_course.pk, is_current=True)
+            .first()
+        )
+        if current is None or not current.trainee_trainings.exists():
+            return None
+        current.is_current = False
+        current.archived_date = timezone.now()
+        current.save(update_fields=["is_current", "archived_date"])
+        last_run = TraineeCourse.objects.filter(
+            trainee_id=current.trainee_id, course_id=current.course_id
+        ).aggregate(last=Max("run_number"))["last"]
+        return TraineeCourse.objects.create(
+            trainee_id=current.trainee_id,
+            course_id=current.course_id,
+            run_number=last_run + 1,
+        )
+
+
 def attempts(trainee, course, training):
+    """Intentos del trainee en el training dentro de la vuelta activa del curso."""
     return TraineeTraining.objects.filter(
-        trainee=trainee, course=course, training=training
+        trainee=trainee,
+        course=course,
+        training=training,
+        trainee_course__is_current=True,
     )
 
 
@@ -195,9 +249,7 @@ def start_or_resume_attempt(request, trainee, course, training):
         trainee_training = in_progress.order_by("-pub_date").first()
 
     if trainee_training is None:
-        trainee_course, _created = TraineeCourse.objects.get_or_create(
-            trainee=trainee, course=course
-        )
+        trainee_course = current_trainee_course(trainee, course)
         trainee_training = TraineeTraining.objects.create(
             trainee_course=trainee_course,
             trainee=trainee,

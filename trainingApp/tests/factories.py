@@ -9,13 +9,13 @@ from django.contrib.auth.models import User
 from django.test import override_settings
 from django.urls import reverse
 
+from trainingApp import rules
 from trainingApp.models import (
     Choice,
     ChoiceSet,
     ChoiceSetOption,
     Course,
     CourseTraining,
-    TraineeCourse,
     TraineeGroup,
     TraineeTraining,
     Training,
@@ -140,9 +140,7 @@ def make_attempt(
     state=TraineeTraining.StateTraineeTraining.FAILED,
     score=0,
 ):
-    trainee_course, _ = TraineeCourse.objects.get_or_create(
-        trainee=trainee, course=course
-    )
+    trainee_course = rules.current_trainee_course(trainee, course)
     return TraineeTraining.objects.create(
         trainee_course=trainee_course,
         trainee=trainee,

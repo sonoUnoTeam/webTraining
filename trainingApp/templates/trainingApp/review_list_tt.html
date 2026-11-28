@@ -242,7 +242,10 @@
                 <tbody>
                     {% for trainee_training in trainee_training_list %}
                         <tr>
-                            <td><strong>#{{ trainee_training.item_number }}</strong></td>
+                            <td>
+                                <strong>#{{ trainee_training.item_number }}</strong>
+                                {% if show_runs %}<br><small class="text-muted">{% blocktrans with run=trainee_training.run_number %}Course run {{ run }}{% endblocktrans %}</small>{% endif %}
+                            </td>
                             <td>{{ trainee_training.pub_date|timezone:"America/Buenos_Aires"|date:"Y-m-d" }}</td>
                             <td>{{ trainee_training.pub_date|timezone:"America/Buenos_Aires"|time:"H:i:s" }}</td>
                             <td>{{ trainee_training.formatted_time_spent }}</td>

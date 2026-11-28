@@ -3758,3 +3758,54 @@ msgstr "Descargar"
 msgid "Dates start with the last month. Clear them to export the whole history."
 msgstr "Las fechas arrancan con el último mes. Vacialas para exportar todo el historial."
 
+
+msgid "course run"
+msgstr "vuelta del curso"
+
+msgid "current run"
+msgstr "vuelta activa"
+
+msgid "Only the current run counts for the trainee's progress."
+msgstr "Solo la vuelta activa cuenta para el progreso del trainee."
+
+msgid "restarted on"
+msgstr "reiniciado el"
+
+msgid "Course run"
+msgstr "Vuelta del curso"
+
+#, python-format
+msgid "Course run %(run)s"
+msgstr "Vuelta %(run)s del curso"
+
+msgid "Restart course (keeps the previous attempts as history)"
+msgstr "Reiniciar curso (los intentos anteriores quedan como historial)"
+
+#, python-format
+msgid "%(count)d course restarted: the trainee starts a new run from scratch."
+msgid_plural "%(count)d courses restarted: the trainees start a new run from scratch."
+msgstr[0] "%(count)d curso reiniciado: el trainee empieza una vuelta nueva desde cero."
+msgstr[1] "%(count)d cursos reiniciados: los trainees empiezan una vuelta nueva desde cero."
+
+#, python-format
+msgid "%(count)d row skipped: only the current run of a course with attempts can be restarted."
+msgid_plural "%(count)d rows skipped: only the current run of a course with attempts can be restarted."
+msgstr[0] "%(count)d fila omitida: solo se puede reiniciar la vuelta activa de un curso con intentos."
+msgstr[1] "%(count)d filas omitidas: solo se puede reiniciar la vuelta activa de un curso con intentos."
+
+msgid "You have completed this course."
+msgstr "Completaste este curso."
+
+#, python-format
+msgid "Completed on %(date)s."
+msgstr "Completado el %(date)s."
+
+msgid "You can still review your attempts. If you want to take the course again, contact the SonoUno team: they can restart it for you."
+msgstr "Podés seguir revisando tus intentos. Si querés volver a hacer el curso, contactá al equipo de SonoUno: pueden reiniciártelo."
+
+msgid "You did not pass the final exam and have no attempts left."
+msgstr "No aprobaste el examen final y no te quedan intentos."
+
+#, python-format
+msgid "This is your course run %(run)s. Your previous results are kept, but only this run counts for your progress."
+msgstr "Esta es tu vuelta %(run)s del curso. Tus resultados anteriores se conservan, pero solo esta vuelta cuenta para tu progreso."

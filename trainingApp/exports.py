@@ -185,14 +185,21 @@ def surveys_queryset(filters):
 def attempts_dataset(filters):
     attempts = (
         attempts_queryset(filters)
-        .select_related("trainee__user", "course", "training")
+        .select_related("trainee__user", "course", "training", "trainee_course")
         .annotate(attempt_number=progress_report.attempt_number_subquery())
-        .order_by("trainee__user__username", "course__name_course", "pub_date", "id")
+        .order_by(
+            "trainee__user__username",
+            "course__name_course",
+            "trainee_course__run_number",
+            "pub_date",
+            "id",
+        )
     )
     columns = [
         ("username", _("Username")),
         ("full_name", _("Full name")),
         ("course", _("Course")),
+        ("course_run", _("Course run")),
         ("training", _("Training")),
         ("final_exam", _("Final exam")),
         ("attempt", _("Attempt no.")),
@@ -209,6 +216,7 @@ def attempts_dataset(filters):
             "username": a.trainee.user.username,
             "full_name": a.trainee.user.get_full_name(),
             "course": a.course.name_course,
+            "course_run": a.trainee_course.run_number,
             "training": a.training.name_training,
             "final_exam": a.is_final_exam_attempt,
             "attempt": a.attempt_number,
@@ -233,6 +241,7 @@ def answers_dataset(filters):
             "block_answer__trainee_Training__trainee__user",
             "block_answer__trainee_Training__course",
             "block_answer__trainee_Training__training",
+            "block_answer__trainee_Training__trainee_course",
             "block_answer__block",
             "deploy",
             "selectedChoice",
@@ -249,6 +258,7 @@ def answers_dataset(filters):
     columns = [
         ("username", _("Username")),
         ("course", _("Course")),
+        ("course_run", _("Course run")),
         ("training", _("Training")),
         ("attempt", _("Attempt no.")),
         ("started", _("Attempt started")),
@@ -265,6 +275,7 @@ def answers_dataset(filters):
             {
                 "username": attempt.trainee.user.username,
                 "course": attempt.course.name_course,
+                "course_run": attempt.trainee_course.run_number,
                 "training": attempt.training.name_training,
                 "attempt": attempt_numbers.get(attempt.pk),
                 "started": attempt.pub_date,

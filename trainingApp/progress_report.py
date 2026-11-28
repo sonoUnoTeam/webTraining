@@ -10,6 +10,8 @@ Dos tablas:
 El progreso se calcula a partir de los intentos (`TraineeTraining`) con las mismas reglas que
 `rules.py`, no con los campos guardados en `TraineeCourse` (`state`, `current_training_index`),
 que no reflejan el avance real (un curso sin examen final nunca pasa a "Completed").
+Como las reglas, solo cuenta la vuelta activa de cada curso: si un admin reinició el curso, los
+intentos de las vueltas anteriores quedan en la exportación de intentos, no en este reporte.
 Todo se carga con pocas consultas y se agrupa en Python, para exportar cientos de trainees.
 """
 
@@ -25,7 +27,7 @@ from django.utils.translation import gettext as _
 
 from userApp.models import Trainee
 
-from .models import Course, CourseTraining, TraineeTraining, Training
+from .models import Course, CourseTraining, TraineeCourse, TraineeTraining, Training
 
 IN_PROGRESS = TraineeTraining.StateTraineeTraining.IN_PROGRESS
 PASSED = TraineeTraining.StateTraineeTraining.PASSED
@@ -57,11 +59,13 @@ def export_response_content(dataset, extension):
 
 
 def attempt_number_subquery():
-    """Número de intento (1, 2, ...) del trainee en ese training y curso, por fecha de inicio."""
+    """
+    Número de intento (1, 2, ...) del trainee en ese training, por fecha de inicio, dentro de la
+    misma vuelta del curso (`trainee_course`): un reinicio vuelve a numerar desde 1, como las reglas.
+    """
     earlier = (
         TraineeTraining.objects.filter(
-            trainee=OuterRef("trainee"),
-            course=OuterRef("course"),
+            trainee_course=OuterRef("trainee_course"),
             training=OuterRef("training"),
         )
         .filter(
@@ -167,12 +171,20 @@ class ProgressData:
 
         self.attempts = defaultdict(list)  # (trainee, course, training) -> intentos
         attempted_courses = defaultdict(set)  # trainee -> cursos con intentos
-        for attempt in TraineeTraining.objects.filter(trainee__in=trainee_ids).order_by(
-            "pub_date", "id"
-        ):
+        # Solo la vuelta activa de cada curso, como `rules.attempts`
+        for attempt in TraineeTraining.objects.filter(
+            trainee__in=trainee_ids, trainee_course__is_current=True
+        ).order_by("pub_date", "id"):
             key = (attempt.trainee_id, attempt.course_id, attempt.training_id)
             self.attempts[key].append(attempt)
             attempted_courses[attempt.trainee_id].add(attempt.course_id)
+        # N.º de la vuelta activa por (trainee, curso); 1 si nunca abrió el curso
+        self.runs = {
+            (trainee_id, course_id): run
+            for trainee_id, course_id, run in TraineeCourse.objects.filter(
+                trainee__in=trainee_ids, is_current=True
+            ).values_list("trainee_id", "course_id", "run_number")
+        }
 
         # Cursos que ve cada trainee: activos y asignados a alguno de sus grupos (`rules.visible_courses`)
         group_courses = defaultdict(set)
@@ -371,6 +383,7 @@ def course_progress_row(data, trainee, course):
         **trainee_values(trainee),
         **course_values(data, trainee, course),
         "status": status,
+        "course_run": data.runs.get((trainee.pk, course.pk), 1),
         "trainings_total": len(trainings),
         "trainings_finished": finished_count,
         "trainings_passed": sum(1 for s in trainings if s.passed),
@@ -403,6 +416,7 @@ def course_progress_dataset(trainees, only_course=None):
         ("course_status", _("Course status")),
         ("sees_course", _("Sees the course")),
         ("status", _("Progress status")),
+        ("course_run", _("Course run")),
         ("progress", _("Progress (%)")),
         ("trainings_finished", _("Trainings done")),
         ("trainings_total", _("Trainings in the course")),

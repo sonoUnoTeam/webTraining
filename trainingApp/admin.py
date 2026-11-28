@@ -22,7 +22,7 @@ from unfold.widgets import UnfoldAdminSelect2MultipleWidget, UnfoldAdminSelectWi
 
 from userApp.models import Trainee
 
-from . import admin_views
+from . import admin_views, rules
 from .models import (
     Choice,
     ChoiceSet,
@@ -504,6 +504,7 @@ class TraineeTrainingAdmin(ModelAdmin):
         "trainee",
         "training",
         "course",
+        "course_run",
         "attempt_number",
         "result",
         "score_percentage",
@@ -516,7 +517,7 @@ class TraineeTrainingAdmin(ModelAdmin):
         "training__name_training",
         "course__name_course",
     )
-    list_select_related = ("trainee__user", "training", "course")
+    list_select_related = ("trainee__user", "training", "course", "trainee_course")
     raw_id_fields = ("trainee", "training", "course")
 
     def get_queryset(self, request):
@@ -526,6 +527,10 @@ class TraineeTrainingAdmin(ModelAdmin):
             .get_queryset(request)
             .annotate(attempt_number=attempt_number_subquery())
         )
+
+    @admin.display(description=_("Course run"), ordering="trainee_course__run_number")
+    def course_run(self, obj):
+        return obj.trainee_course.run_number
 
     @admin.display(description=_("Attempt no."), ordering="attempt_number")
     def attempt_number(self, obj):
@@ -918,17 +923,65 @@ class CourseAdmin(TranslatedModelAdmin):
 
 
 class TraineeCourseAdmin(ModelAdmin):
+    """
+    Progreso de cada trainee en cada curso, una fila por vuelta. La acción "Restart course" archiva
+    la vuelta activa (con sus intentos) y abre una nueva desde cero.
+    """
+
     list_display = (
         "trainee",
         "course",
+        "run_number",
+        "is_current",
         "state",
         "current_training_index",
         "exam_passed",
         "pub_date",
+        "completion_date",
+        "archived_date",
     )
-    list_filter = ("state", "course", "exam_passed")
+    list_filter = ("is_current", "state", "course", "exam_passed")
     search_fields = ("trainee__user__username", "course__name_course")
     raw_id_fields = ("trainee", "course")
+    list_select_related = ("trainee__user", "course")
+    ordering = ("trainee__user__username", "course__name_course", "-run_number")
+    # La vuelta se maneja solo con la acción: editarla a mano rompería "una sola vuelta activa"
+    readonly_fields = ("run_number", "is_current", "archived_date")
+    actions = ("restart_courses",)
+
+    @admin.action(
+        description=_("Restart course (keeps the previous attempts as history)"),
+        permissions=["change"],
+    )
+    def restart_courses(self, request, queryset):
+        restarted = skipped = 0
+        for trainee_course in queryset:
+            if rules.restart_course(trainee_course):
+                restarted += 1
+            else:
+                skipped += 1
+        if restarted:
+            self.message_user(
+                request,
+                ngettext(
+                    "%(count)d course restarted: the trainee starts a new run from scratch.",
+                    "%(count)d courses restarted: the trainees start a new run from scratch.",
+                    restarted,
+                )
+                % {"count": restarted},
+                messages.SUCCESS,
+            )
+        if skipped:
+            self.message_user(
+                request,
+                ngettext(
+                    "%(count)d row skipped: only the current run of a course with attempts can be restarted.",
+                    "%(count)d rows skipped: only the current run of a course with attempts can be restarted.",
+                    skipped,
+                )
+                % {"count": skipped},
+                messages.WARNING,
+            )
 
 
 class TrainingBlockInline(OrderableInlineMixin, TabularInline):

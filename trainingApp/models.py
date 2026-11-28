@@ -552,10 +552,11 @@ class TraineeTraining(models.Model):
 
         self.save()
 
-        # best_score = mejor puntaje entre todos los intentos terminados del mismo training/curso.
-        # Solo se propaga best_score: correct/incorrect_answers son propios de cada intento.
+        # best_score = mejor puntaje entre los intentos terminados del mismo training en la misma
+        # vuelta del curso (trainee_course). Solo se propaga best_score: correct/incorrect_answers
+        # son propios de cada intento.
         finished_attempts = TraineeTraining.objects.filter(
-            trainee=self.trainee, training=self.training, course=self.course
+            trainee_course=self.trainee_course, training=self.training
         ).exclude(state=self.StateTraineeTraining.IN_PROGRESS)
         best_score = (
             finished_attempts.aggregate(best=Max("score_percentage"))["best"] or 0
@@ -840,11 +841,27 @@ class TraineeCourse(models.Model):
     exam_passed = models.BooleanField(_("final exam passed"), default=False)
     pub_date = models.DateTimeField(_("started"), auto_now_add=True)
     completion_date = models.DateTimeField(_("completed on"), null=True, blank=True)
+    # Vueltas del curso: un admin puede reiniciar el curso a un trainee. La vuelta anterior queda
+    # archivada (is_current=False) con sus intentos, y las reglas solo miran la vuelta activa.
+    run_number = models.PositiveIntegerField(_("course run"), default=1)
+    is_current = models.BooleanField(
+        _("current run"),
+        default=True,
+        help_text=_("Only the current run counts for the trainee's progress."),
+    )
+    archived_date = models.DateTimeField(_("restarted on"), null=True, blank=True)
 
     class Meta:
-        unique_together = ("trainee", "course")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["trainee", "course", "run_number"],
+                name="unique_trainee_course_run",
+            )
+        ]
         verbose_name = _("progress in a course")
         verbose_name_plural = _("progress in courses")
 
     def __str__(self):
+        if self.run_number > 1:
+            return f"{self.trainee} – {self.course} (#{self.run_number})"
         return f"{self.trainee} – {self.course}"
