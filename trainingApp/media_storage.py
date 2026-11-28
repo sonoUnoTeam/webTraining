@@ -101,6 +101,30 @@ def library_files(kind):
     return sorted(found, key=lambda path: (posixpath.basename(path).lower(), path))
 
 
+def has_valid_name(path):
+    """
+    False si el nombre no se pudo decodificar del disco.
+
+    Pasa con nombres no ASCII cuando el proceso corre sin locale UTF-8 (p. ej. Apache/mod_wsgi con
+    LANG=C): Python los lee con caracteres sustitutos y no se pueden poner en una URL ni en el HTML.
+    """
+    try:
+        path.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def readable_name(path):
+    """Nombre del archivo para mostrar aunque no se haya podido decodificar (bytes UTF-8 originales)."""
+    name = posixpath.basename(path)
+    try:
+        raw = name.encode("utf-8", "surrogateescape")
+    except UnicodeEncodeError:
+        raw = name.encode("utf-8", "replace")
+    return raw.decode("utf-8", "replace")
+
+
 def is_library_file(kind, path):
     """Valida una ruta elegida en la biblioteca: dentro de la carpeta del tipo y existente en disco."""
     folder = MEDIA_KINDS[kind][0]

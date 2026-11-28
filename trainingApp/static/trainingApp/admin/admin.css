@@ -1,0 +1,17 @@
+/*
+ * Ajustes globales del admin (Unfold), cargados desde UNFOLD["STYLES"] en settings.
+ */
+
+/*
+ * Selectores de la barra de acciones (acción, grupo, formato): Unfold pinta las opciones con
+ * text-base-700 y en modo oscuro la lista desplegable nativa tiene fondo oscuro, así que no se leían.
+ */
+.dark .changelist-actions select option {
+  background-color: var(--color-base-900);
+  color: var(--color-base-100);
+}
+
+.changelist-actions select option:checked {
+  background-color: var(--color-primary-600);
+  color: #fff;
+}

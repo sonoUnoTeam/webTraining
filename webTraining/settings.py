@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
+from django.templatetags.static import static
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from dotenv import load_dotenv
@@ -277,6 +278,8 @@ UNFOLD = {
     "SITE_URL": "/",
     "SHOW_LANGUAGES": True,
     "SHOW_HISTORY": True,
+    # Ajustes de estilo propios (p. ej. opciones de la barra de acciones en modo oscuro)
+    "STYLES": [lambda request: static("trainingApp/admin/admin.css")],
     # Paleta a partir del celeste de la marca (#6eb5d4 ≈ primary-400); 600 es el de los botones (contraste ~5.5:1 con blanco)
     "COLORS": {
         "primary": {
@@ -335,6 +338,18 @@ UNFOLD = {
                     ),
                     _admin_item(_("Answers"), "rule", "trainingquestionanswer"),
                     _admin_item(_("Feedback surveys"), "reviews", "comment"),
+                ],
+            },
+            {
+                "title": _("Exports"),
+                "items": [
+                    {
+                        "title": _("Data exports"),
+                        "icon": "download",
+                        "link": reverse_lazy("admin_exports"),
+                        # Visible si el usuario puede descargar al menos una exportación
+                        "permission": "trainingApp.exports.can_view_exports",
+                    },
                 ],
             },
             {

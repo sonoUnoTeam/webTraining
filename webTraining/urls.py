@@ -21,10 +21,13 @@ from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.static import serve
 
+from trainingApp.exports import exports_view
 from userApp import views
 
 urlpatterns = [
     path("", views.home, name="home"),
+    # Página propia del admin (antes de admin.site.urls para que no la tome como app_label)
+    path("admin/exports/", admin.site.admin_view(exports_view), name="admin_exports"),
     path("admin/", admin.site.urls),
     path("i18n/", include("django.conf.urls.i18n")),
     path("trainingApp/", include("trainingApp.urls")),

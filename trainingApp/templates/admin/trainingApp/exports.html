@@ -1,0 +1,61 @@
+{% extends "admin/base_site.html" %}
+{% load i18n unfold %}
+
+{% block extrastyle %}{{ block.super }}{% include "admin/trainingApp/content_styles.html" %}
+<style>
+  /* Exportaciones: filtros comunes arriba y una tarjeta por exportación */
+  .exports-filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.75rem 1rem; align-items: end; }
+  .exports-filters label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem; }
+  .exports-errors { color: var(--color-red-600, #dc2626); font-size: 0.8rem; margin: 0.25rem 0 0; padding: 0; list-style: none; }
+  .exports-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1rem; }
+  .exports-card { display: flex; flex-direction: column; gap: 0.5rem; height: 100%; }
+  .exports-card p { margin: 0; }
+  .exports-meta { font-size: 0.8rem; color: var(--color-base-500); }
+  .exports-count { font-weight: 600; }
+  .exports-card .content-actions { margin-top: auto; margin-bottom: 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<form method="get" class="content-stack">
+  <h1 class="content-title text-font-important-light dark:text-font-important-dark">{{ title }}</h1>
+  <p class="text-sm">{% translate "Choose the filters and download the data you need. Each export uses only the filters listed in its card; the number shows how many rows it starts from with the current filters." %}</p>
+
+  {% translate "Filters" as filters_title %}
+  {% component "unfold/components/card.html" with title=filters_title %}
+    <p class="exports-meta">{% translate "Dates start with the last month. Clear them to export the whole history." %}</p>
+    <div class="exports-filters">
+      {% for field in form %}
+        <div>
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<ul class="exports-errors" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+      {% endfor %}
+      <div>
+        {% translate "Apply filters" as apply_label %}
+        {% component "unfold/components/button.html" with submit=1 variant="default" %}{{ apply_label }}{% endcomponent %}
+      </div>
+    </div>
+  {% endcomponent %}
+
+  <div class="exports-grid">
+    {% for card in cards %}
+      {% component "unfold/components/card.html" with title=card.export.title %}
+        <div class="exports-card">
+          <p class="text-sm">{{ card.export.description }}</p>
+          <p class="exports-meta">{% translate "Filters it uses:" %} {{ card.filters }}</p>
+          {% if card.count is not None %}
+            <p class="text-sm" role="status"><span class="exports-count">{{ card.count }}</span> {{ card.export.row_label }}</p>
+          {% endif %}
+          <div class="content-actions">
+            {% component "unfold/components/button.html" with submit=1 name="export" value=card.export.key %}
+              <span class="material-symbols-outlined" aria-hidden="true">download</span> {% translate "Download" %}<span class="sr-only">: {{ card.export.title }}</span>
+            {% endcomponent %}
+          </div>
+        </div>
+      {% endcomponent %}
+    {% endfor %}
+  </div>
+</form>
+{% endblock %}

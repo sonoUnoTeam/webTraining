@@ -157,6 +157,19 @@ class MediaLibraryAdminTests(TempMediaMixin, ContentAdminTestCase):
         unused = self.client.get(self.url, {"usage": "unused"}).context["items"]
         self.assertEqual([item["path"] for item in unused], [self.unused])
 
+    def test_library_survives_undecodable_file_names(self):
+        # "gráfico.png" leído del disco sin locale UTF-8: los bytes no ASCII quedan como sustitutos
+        undecodable = "trainingApp/images/ddd/gr\udcc3\udca1fico.png"
+        files = [self.image, self.unused, undecodable]
+        with mock.patch("trainingApp.admin_views.library_files", return_value=files):
+            for params in ({}, {"usage": "unused"}, {"target": "id_reuse_image"}):
+                response = self.client.get(self.url, params)
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, "gráfico.png")
+                self.assertContains(response, "cannot read this file name")
+            # En el selector no se puede elegir: solo los dos archivos válidos tienen botón
+            self.assertContains(response, "data-pick=", count=2)
+
     def test_picker_mode_only_accepts_field_ids(self):
         picker = self.client.get(self.url, {"target": "id_reuse_image"})
         self.assertContains(picker, f'data-pick="{self.image}"')

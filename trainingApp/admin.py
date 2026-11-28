@@ -39,6 +39,7 @@ from .models import (
     TrainingQuestion,
     TrainingQuestionAnswer,
 )
+from .progress_report import attempt_number_subquery
 
 
 # Mixin para controlar la paginación desde un parámetro GET (?per_page=10|50|100)
@@ -503,6 +504,7 @@ class TraineeTrainingAdmin(ModelAdmin):
         "trainee",
         "training",
         "course",
+        "attempt_number",
         "result",
         "score_percentage",
         "pub_date",
@@ -516,6 +518,18 @@ class TraineeTrainingAdmin(ModelAdmin):
     )
     list_select_related = ("trainee__user", "training", "course")
     raw_id_fields = ("trainee", "training", "course")
+
+    def get_queryset(self, request):
+        # Número de intento como columna (el historial completo se descarga en Exportaciones)
+        return (
+            super()
+            .get_queryset(request)
+            .annotate(attempt_number=attempt_number_subquery())
+        )
+
+    @admin.display(description=_("Attempt no."), ordering="attempt_number")
+    def attempt_number(self, obj):
+        return obj.attempt_number
 
     @display(description=_("Result"), label=ATTEMPT_LABELS, ordering="state")
     def result(self, obj):
