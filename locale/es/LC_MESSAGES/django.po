@@ -3487,6 +3487,13 @@ msgstr "Buscar"
 msgid "Not used by any question"
 msgstr "Ninguna pregunta lo usa"
 
+msgid ""
+"The server cannot read this file name (non-ASCII characters without a UTF-8 "
+"locale). Rename the file on the server to use it."
+msgstr ""
+"El servidor no puede leer el nombre de este archivo (caracteres no ASCII sin "
+"locale UTF-8). Renombrá el archivo en el servidor para poder usarlo."
+
 msgid "Use this file"
 msgstr "Usar este archivo"
 

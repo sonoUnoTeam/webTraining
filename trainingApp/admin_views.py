@@ -32,9 +32,11 @@ from . import content_checks, rules
 from .media_audit import question_references
 from .media_storage import (
     MEDIA_KINDS,
+    has_valid_name,
     is_library_file,
     library_files,
     question_media_storage,
+    readable_name,
 )
 from .models import (
     ChoiceSet,
@@ -429,6 +431,16 @@ class ReuseMediaForm(forms.ModelForm):
 
 
 def library_item(path, kind, references):
+    if not has_valid_name(path):
+        # Sin URL, vista previa ni selección: el nombre no se puede escribir en el HTML
+        return {
+            "path": "",
+            "name": readable_name(path),
+            "invalid_name": True,
+            "url": "",
+            "uses": 0,
+            "questions_url": "",
+        }
     question_ids = references.get(path, [])
     field_name = MEDIA_KINDS[kind][1]
     return {

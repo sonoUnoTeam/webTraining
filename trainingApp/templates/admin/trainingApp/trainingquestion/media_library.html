@@ -17,6 +17,7 @@
   .library-name { font-size: 0.8rem; font-weight: 600; word-break: break-all; margin: 0; }
   .library-uses { font-size: 0.8rem; margin: 0; }
   .library-unused { color: var(--color-base-500); }
+  .library-invalid { color: var(--color-red-600, #dc2626); }
   .library-pick { padding: 0.4rem 0.75rem; border-radius: 6px; border: 0; background: var(--color-primary-600); color: #fff; font-weight: 600; font-size: 0.875rem; cursor: pointer; }
   .library-pick:focus-visible { outline: 2px solid var(--color-primary-400); outline-offset: 2px; }
   .library-pager { display: flex; gap: 0.75rem; align-items: center; font-size: 0.875rem; }
@@ -68,6 +69,10 @@
     <ul class="library-grid">
       {% for item in items %}
         <li class="library-card">
+          {% if item.invalid_name %}
+            <p class="library-name">{{ item.name }}</p>
+            <p class="library-uses library-invalid" role="note">{% translate "The server cannot read this file name (non-ASCII characters without a UTF-8 locale). Rename the file on the server to use it." %}</p>
+          {% else %}
           {% if kind == "image" %}
             <img src="{{ item.url }}" alt="{{ item.name }}" loading="lazy">
           {% else %}
@@ -85,6 +90,7 @@
           </p>
           {% if target %}
             <button type="button" class="library-pick" data-pick="{{ item.path }}">{% translate "Use this file" %}<span class="sr-only">: {{ item.name }}</span></button>
+          {% endif %}
           {% endif %}
         </li>
       {% endfor %}
