@@ -7,10 +7,15 @@ permisos y el layout del admin. Cada vista recibe el ModelAdmin que la registra.
 """
 
 import os
+import posixpath
+import re
+from urllib.parse import urlencode
 
 from django import forms
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.core.files.uploadedfile import UploadedFile
+from django.core.paginator import Paginator
 from django.core.validators import FileExtensionValidator, validate_image_file_extension
 from django.db import transaction
 from django.db.models import Count
@@ -18,11 +23,19 @@ from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
 from django.template.response import TemplateResponse
 from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.translation import gettext as _, gettext_lazy
 from modeltranslation.settings import AVAILABLE_LANGUAGES
 from unfold.widgets import UnfoldAdminSelectWidget, UnfoldAdminTextInputWidget
 
 from . import content_checks, rules
+from .media_audit import question_references
+from .media_storage import (
+    MEDIA_KINDS,
+    is_library_file,
+    library_files,
+    question_media_storage,
+)
 from .models import (
     ChoiceSet,
     Course,
@@ -331,6 +344,148 @@ def block_bulk_upload(request, block_id, model_admin):
     )
     return TemplateResponse(
         request, "admin/trainingApp/trainingblock/bulk_upload.html", context
+    )
+
+
+# --- Biblioteca de medios: reutilizar imágenes y sonidos que ya están en el servidor ---
+
+LIBRARY_PAGE_SIZE = 48
+# id del campo del formulario que completa el selector (ventana abierta desde "Browse library")
+PICKER_TARGET = re.compile(r"^id_[\w-]+$")
+
+
+def media_library_url():
+    return reverse("admin:trainingApp_trainingquestion_media_library")
+
+
+class LibraryPickerWidget(UnfoldAdminTextInputWidget):
+    """Ruta de un archivo de la biblioteca, con un botón que abre la biblioteca para elegirlo."""
+
+    def __init__(self, kind, attrs=None):
+        self.kind = kind
+        # Lazy: el widget se crea al importar el módulo, antes de saber el idioma del request
+        super().__init__(
+            attrs={"placeholder": gettext_lazy("No file chosen"), **(attrs or {})}
+        )
+
+    def render(self, name, value, attrs=None, renderer=None):
+        # El id se toma al hacer clic: en los inlines nuevos Django lo renombra (__prefix__ -> n)
+        return format_html(
+            '<span class="media-library-picker">{}<a href="{}" '
+            'style="display:inline-block;margin-top:.5rem;font-weight:600;'
+            'color:var(--color-primary-600)" '
+            "onclick=\"window.open(this.href + '&amp;target=' + "
+            "this.parentNode.querySelector('input').id, 'media_library', "
+            "'width=1100,height=800'); return false;\">{}</a></span>",
+            super().render(name, value, attrs, renderer),
+            f"{media_library_url()}?{urlencode({'kind': self.kind})}",
+            _("Browse library"),
+        )
+
+
+class ReuseMediaForm(forms.ModelForm):
+    """
+    Formulario de pregunta que, además de subir un archivo, permite elegir uno que ya está en el
+    servidor (la ruta se valida contra la biblioteca y reemplaza el archivo actual de la pregunta).
+    """
+
+    reuse_sound = forms.CharField(
+        label=gettext_lazy("Or reuse a sound"),
+        required=False,
+        max_length=255,
+        widget=LibraryPickerWidget("sound"),
+        help_text=gettext_lazy(
+            "Pick a sound already on the server instead of uploading it again."
+        ),
+    )
+    reuse_image = forms.CharField(
+        label=gettext_lazy("Or reuse an image"),
+        required=False,
+        max_length=255,
+        widget=LibraryPickerWidget("image"),
+        help_text=gettext_lazy(
+            "Pick an image already on the server instead of uploading it again."
+        ),
+    )
+    reuse_fields = {"reuse_sound": "sound", "reuse_image": "image"}
+
+    def clean(self):
+        cleaned_data = super().clean()
+        for name, kind in self.reuse_fields.items():
+            path = (cleaned_data.get(name) or "").strip()
+            field_name = MEDIA_KINDS[kind][1]
+            if not path or field_name not in self.fields:
+                continue
+            if isinstance(cleaned_data.get(field_name), UploadedFile):
+                self.add_error(
+                    name,
+                    _("Upload a file or choose one from the library, not both."),
+                )
+            elif not is_library_file(kind, path):
+                self.add_error(name, _("This file is not in the media library."))
+            else:
+                cleaned_data[field_name] = path
+        return cleaned_data
+
+
+def library_item(path, kind, references):
+    question_ids = references.get(path, [])
+    field_name = MEDIA_KINDS[kind][1]
+    return {
+        "path": path,
+        "name": posixpath.basename(path),
+        "url": question_media_storage.url(path),
+        "uses": len(question_ids),
+        "questions_url": reverse("admin:trainingApp_trainingquestion_changelist")
+        + "?"
+        + urlencode({field_name: path}),
+    }
+
+
+def media_library(request, model_admin):
+    if not model_admin.has_view_permission(request):
+        raise PermissionDenied
+    kind = request.GET.get("kind")
+    kind = kind if kind in MEDIA_KINDS else "image"
+    query = request.GET.get("q", "").strip()
+    usage = request.GET.get("usage", "")
+    target = request.GET.get("target", "")
+    target = target if PICKER_TARGET.match(target) else ""
+
+    references = question_references()
+    paths = library_files(kind)
+    if query:
+        paths = [p for p in paths if query.lower() in posixpath.basename(p).lower()]
+    if usage == "used":
+        paths = [p for p in paths if p in references]
+    elif usage == "unused":
+        paths = [p for p in paths if p not in references]
+
+    page = Paginator(paths, LIBRARY_PAGE_SIZE).get_page(request.GET.get("page"))
+    base_query = {"kind": kind, "q": query, "usage": usage, "target": target}
+    context = admin_context(
+        model_admin,
+        request,
+        _("Media library"),
+        kind=kind,
+        query=query,
+        usage=usage,
+        target=target,
+        is_popup=bool(target),
+        page=page,
+        items=[library_item(path, kind, references) for path in page.object_list],
+        kind_tabs=[
+            {
+                "label": label,
+                "active": key == kind,
+                "url": "?" + urlencode({**base_query, "kind": key, "page": 1}),
+            }
+            for key, label in (("image", _("Images")), ("sound", _("Sounds")))
+        ],
+        page_query=urlencode({k: v for k, v in base_query.items() if v}),
+    )
+    return TemplateResponse(
+        request, "admin/trainingApp/trainingquestion/media_library.html", context
     )
 
 

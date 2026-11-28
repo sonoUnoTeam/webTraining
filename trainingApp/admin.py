@@ -354,7 +354,7 @@ class TrainingBlockAdmin(TranslatedModelAdmin):
         )
 
 
-class TrainingQuestionAdminForm(forms.ModelForm):
+class TrainingQuestionAdminForm(admin_views.ReuseMediaForm):
     apply_choice_set = forms.ModelChoiceField(
         queryset=ChoiceSet.objects.all(),
         required=False,
@@ -376,13 +376,30 @@ class TrainingQuestionAdmin(MediaPreviewMixin, TranslatedModelAdmin):
     readonly_fields = ("audio_preview",)
     autocomplete_fields = ("block",)
 
+    def get_urls(self):
+        library = path(
+            "media-library/",
+            self.admin_site.admin_view(
+                lambda request: admin_views.media_library(request, self)
+            ),
+            name="trainingApp_trainingquestion_media_library",
+        )
+        return [library] + super().get_urls()
+
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(option_count=Count("choice"))
 
     def get_fieldsets(self, request, obj=None):
         # replace_orig_field expande 'question' a sus campos por idioma, como hace modeltranslation con `fieldsets`
         main_fields = self.replace_orig_field(
-            ("block", "question", ("deploy_sound", "audio_preview"), "deploy_image")
+            (
+                "block",
+                "question",
+                ("deploy_sound", "audio_preview"),
+                "reuse_sound",
+                "deploy_image",
+                "reuse_image",
+            )
         )
         fieldsets = [(None, {"fields": main_fields})]
         # Copiar un conjunto solo tiene sentido mientras la pregunta no tiene opciones
@@ -955,7 +972,7 @@ class QuestionInlineFormSet(BaseInlineFormSet):
         return kwargs
 
 
-class QuestionInlineForm(forms.ModelForm):
+class QuestionInlineForm(admin_views.ReuseMediaForm):
     """
     Pregunta dentro de la página del bloque con un campo `correct_option`:
     - si la pregunta ya tiene opciones, elige cuál es la correcta;
@@ -1038,7 +1055,9 @@ class TrainingQuestionInline(MediaPreviewMixin, TranslatedStackedInline):
     fields = (
         "question",
         ("deploy_sound", "audio_preview"),
+        "reuse_sound",
         "deploy_image",
+        "reuse_image",
         "correct_option",
         "order",
     )

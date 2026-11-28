@@ -1,0 +1,105 @@
+name: Media cleanup
+
+# Corre a mano (pestaña Actions → "Media cleanup" → Run workflow) el comando `media_cleanup` en el servidor
+# de producción, con la base y el MEDIA_ROOT reales. Usa las mismas variables del repositorio que
+# deploy.yml (DEPLOY_USER, DEPLOY_PATH, DEPLOY_VENV).
+#
+#   plan    muestra qué haría, no cambia nada (correrlo siempre antes de apply)
+#   apply   unifica copias y mueve sobrantes/huérfanos a media_quarantine/<run> (no borra)
+#   list    ejecuciones guardadas en la cuarentena
+#   undo    deshace la ejecución <run_id>
+#   purge   borra definitivamente la cuarentena de la ejecución <run_id>
+#
+# `apply` y `purge` piden escribir la acción en `confirm`. El resultado queda en el "Summary".
+# Para el diagnóstico de solo lectura está el workflow "Media report (read-only)".
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "What to run"
+        type: choice
+        default: plan
+        options:
+          - plan
+          - apply
+          - list
+          - undo
+          - purge
+      run_id:
+        description: "Run id for undo / purge (YYYYMMDD-HHMMSS, see list)"
+        type: string
+        default: ""
+      confirm:
+        description: "For apply / purge: type the action name again (apply or purge) to confirm"
+        type: string
+        default: ""
+
+# No correr mientras se despliega ni junto con otro comando de media (mismo grupo que deploy.yml)
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: self-hosted
+    env:
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+      DEPLOY_VENV: ${{ vars.DEPLOY_VENV }}
+      # Por env (no interpolado en el script) para que el texto ingresado no se ejecute como shell
+      ACTION: ${{ inputs.action }}
+      RUN_ID: ${{ inputs.run_id }}
+      CONFIRM: ${{ inputs.confirm }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: /tmp
+
+    steps:
+      - name: Run media cleanup
+        run: |
+          set -euo pipefail
+          for var in DEPLOY_USER DEPLOY_PATH DEPLOY_VENV; do
+            if [ -z "${!var}" ]; then echo "::error::Repository variable $var is not set"; exit 1; fi
+          done
+          manage() { sudo -u "$DEPLOY_USER" "$DEPLOY_VENV/bin/python" "$DEPLOY_PATH/manage.py" "$@"; }
+
+          case "$ACTION" in
+            apply|purge)
+              if [ "$CONFIRM" != "$ACTION" ]; then
+                echo "::error::$ACTION changes production files: type '$ACTION' in the confirm input"; exit 1
+              fi ;;
+          esac
+          case "$ACTION" in
+            undo|purge)
+              if ! [[ "$RUN_ID" =~ ^[0-9]{8}-[0-9]{6}$ ]]; then
+                echo "::error::$ACTION needs run_id (YYYYMMDD-HHMMSS); run 'list' to see them"; exit 1
+              fi ;;
+          esac
+
+          case "$ACTION" in
+            plan)  args=() ;;
+            apply) args=(--apply) ;;
+            list)  args=(--list) ;;
+            undo)  args=(--undo "$RUN_ID") ;;
+            purge) args=(--purge "$RUN_ID") ;;
+            *) echo "::error::Unknown action $ACTION"; exit 1 ;;
+          esac
+
+          # El comando llega con un deploy: avisar si el servidor todavía no lo tiene
+          manage help media_cleanup > /dev/null \
+            || { echo "::error::The server does not have the media_cleanup command yet; deploy main first"; exit 1; }
+
+          # ${args[@]+...}: con `set -u`, bash < 4.4 trata el array vacío (plan) como variable sin definir
+          manage media_cleanup ${args[@]+"${args[@]}"} | tee "$RUNNER_TEMP/media-cleanup.txt"
+
+          {
+            echo "## Media cleanup: $ACTION"
+            echo '```'
+            cat "$RUNNER_TEMP/media-cleanup.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

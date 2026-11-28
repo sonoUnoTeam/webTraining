@@ -305,6 +305,16 @@ UNFOLD = {
                     _admin_item(_("Blocks"), "view_agenda", "trainingblock"),
                     _admin_item(_("Questions"), "quiz", "trainingquestion"),
                     _admin_item(_("Option sets"), "checklist", "choiceset"),
+                    {
+                        "title": _("Media library"),
+                        "icon": "perm_media",
+                        "link": reverse_lazy(
+                            "admin:trainingApp_trainingquestion_media_library"
+                        ),
+                        "permission": _admin_permission(
+                            "trainingApp", "trainingquestion"
+                        ),
+                    },
                 ],
             },
             {
@@ -361,6 +371,8 @@ STORAGES = {
 # Config para archivos de audio e imagenes de la base de datos
 MEDIA_URL = "/media/"
 MEDIA_ROOT = os.path.join(BASE_DIR, "media")
+# Archivos que aparta `manage.py media_cleanup` (fuera de MEDIA_ROOT para que no se publiquen)
+MEDIA_QUARANTINE_ROOT = os.path.join(BASE_DIR, "media_quarantine")
 
 # Formatos de exportación del admin (django-import-export). Sin esta lista se ofrecen todos los de tablib,
 # incluido HTML, que en tablib < 3.10 no escapa el contenido exportado (XSS con textos que escribe el
