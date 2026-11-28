@@ -2581,9 +2581,6 @@ msgstr "Restablecimiento de contraseña fallido"
 #~ msgid "List of Trainings"
 #~ msgstr "Lista de entrenamientos disponibles"
 
-#~ msgid "Attempts allowed"
-#~ msgstr "Intentos permitidos"
-
 #, python-format
 #~ msgid ""
 #~ "\n"
