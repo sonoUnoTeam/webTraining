@@ -68,9 +68,11 @@ jobs:
           done
           manage() { sudo -u "$DEPLOY_USER" "$DEPLOY_VENV/bin/python" "$DEPLOY_PATH/manage.py" "$@"; }
 
+          # confirm sin espacios y en minúsculas: "Apply " cuenta como "apply"
+          confirm="$(printf '%s' "$CONFIRM" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
           case "$ACTION" in
             apply|purge)
-              if [ "$CONFIRM" != "$ACTION" ]; then
+              if [ "$confirm" != "$ACTION" ]; then
                 echo "::error::$ACTION changes production files: type '$ACTION' in the confirm input"; exit 1
               fi ;;
           esac
