@@ -35,6 +35,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic.edit import FormView
 from dotenv import load_dotenv
 
+from trainingApp import rules
 from trainingApp.models import TraineeGroup
 
 from .forms import (
@@ -53,7 +54,19 @@ load_dotenv()
 
 ##Logica de users
 def home(request):
-    return render(request, "home.html")
+    context = {}
+    if request.user.is_authenticated:
+        trainee = Trainee.objects.filter(user=request.user).first()
+        resume = rules.course_to_resume(trainee) if trainee else None
+        if resume is not None:
+            completed, total = rules.trainings_completed(resume)
+            context["resume"] = {
+                "course": resume.course,
+                "completed": completed,
+                "total": total,
+                "percent": round(completed * 100 / total) if total else 0,
+            }
+    return render(request, "home.html", context)
 
 
 @transaction.atomic

@@ -5,19 +5,19 @@
 {% block content %}
 <style>
     .training-link {
-        color: #007bff;
+        color: var(--sono-blue);
         text-decoration: none;
         transition: color 0.2s;
     }
     body.dark-mode .training-link {
-        color: #6eb5d4;
+        color: var(--sono-accent);
     }
     .training-link:hover {
         color: #0056b3;
         text-decoration: underline;
     }
     body.dark-mode .training-link:hover {
-        color: #88c5db;
+        color: var(--sono-accent-light);
     }
     .table tbody tr {
         transition: all 0.2s ease;
@@ -69,57 +69,57 @@
         vertical-align: middle;
     }
     .status-completed {
-        color: #28a745;
+        color: var(--sono-green);
         font-weight: bold;
     }
     body.dark-mode .status-completed {
-        color: #75b798;
+        color: var(--sono-green-light);
     }
     .status-available {
-        color: #17a2b8;
+        color: var(--sono-cyan);
         font-weight: bold;
     }
     body.dark-mode .status-available {
-        color: #6eb5d4;
+        color: var(--sono-accent);
     }
     .status-locked {
-        color: #6c757d;
+        color: var(--sono-gray-600);
         font-weight: bold;
     }
     body.dark-mode .status-locked {
-        color: #adb5bd;
+        color: var(--sono-gray-500);
     }
     .exam-btn {
-        background-color: #28a745;
-        border-color: #28a745;
+        background-color: var(--sono-green);
+        border-color: var(--sono-green);
         transition: background-color 0.2s;
     }
     .exam-btn:hover {
-        background-color: #218838;
-        border-color: #218838;
+        background-color: var(--sono-green-hover);
+        border-color: var(--sono-green-hover);
     }
     .exam-btn:disabled {
-        background-color: #6c757d;
-        border-color: #6c757d;
+        background-color: var(--sono-gray-600);
+        border-color: var(--sono-gray-600);
     }
     .note-card {
         background-color: #f7f9fc;
-        border-left: 4px solid #0d6efd;
+        border-left: 4px solid var(--sono-blue);
         border-radius: 8px;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     }
     body.dark-mode .note-card {
-        background-color: #212529 !important;
-        border-left: 4px solid #6eb5d4 !important;
+        background-color: var(--sono-gray-900) !important;
+        border-left: 4px solid var(--sono-accent) !important;
     }
     .note-card .card-header {
-        color: #0d6efd;
+        color: var(--sono-blue);
         font-weight: 600;
         background-color: rgba(13, 110, 253, 0.06);
         font-size: 1.05rem;
     }
     body.dark-mode .note-card .card-header {
-        color: #6eb5d4;
+        color: var(--sono-accent);
         background-color: rgba(110, 181, 212, 0.15);
     }
     .note-card .card-body p {
@@ -134,7 +134,7 @@
         font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
         font-size: 2.5rem;
         font-weight: 800;
-        color: #6eb5d4;
+        color: var(--sono-accent);
         letter-spacing: -0.02em;
         margin-bottom: 0.5rem;
         text-align: center;
@@ -161,12 +161,12 @@
         gap: 0.5rem;
     }
     body.dark-mode .section-title {
-        color: #f8f9fa;
+        color: var(--sono-gray-100);
         border-bottom: 2px solid rgba(110, 181, 212, 0.25);
     }
     /* Hero and description */
     .course-hero {
-        background: linear-gradient(135deg, #ffffff 0%, #f8fafb 100%);
+        background: linear-gradient(135deg, var(--sono-white) 0%, #f8fafb 100%);
         border: 1px solid #d1d9e6;
         border-radius: 12px;
         padding: 2rem 2.5rem;
@@ -175,7 +175,7 @@
     }
     body.dark-mode .course-hero {
         background: linear-gradient(135deg, #2a2f35 0%, #1f2428 100%);
-        border: 1px solid #495057;
+        border: 1px solid var(--sono-gray-700);
         box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
     }
     .course-description {
@@ -200,83 +200,83 @@
     .table {
         border-radius: 8px;
         overflow: hidden;
-        background-color: #ffffff;
+        background-color: var(--sono-white);
     }
     .table thead tr {
         font-weight: 500;
         text-transform: uppercase;
         font-size: 0.85rem;
         letter-spacing: 0.5px;
-        background-color: #f8f9fa;
+        background-color: var(--sono-gray-100);
     }
     .table thead th {
         color: #2d3748;
-        border-bottom: 2px solid #dee2e6;
+        border-bottom: 2px solid var(--sono-gray-300);
         padding: 1rem 0.75rem;
     }
     .table tbody td {
         padding: 1rem 0.75rem;
         vertical-align: middle;
         color: #2d3748;
-        border-color: #e9ecef;
+        border-color: var(--sono-gray-200);
     }
     body.dark-mode .table {
-        color: #f8f9fa;
+        color: var(--sono-gray-100);
         background-color: transparent;
     }
     body.dark-mode .table thead th {
-        color: #f8f9fa;
-        border-color: #495057;
+        color: var(--sono-gray-100);
+        border-color: var(--sono-gray-700);
     }
     body.dark-mode .table tbody td {
-        color: #dee2e6;
-        border-color: #495057;
+        color: var(--sono-gray-300);
+        border-color: var(--sono-gray-700);
     }
     body.dark-mode .table-primary {
         background-color: #2b4c6f !important;
-        color: #f8f9fa !important;
+        color: var(--sono-gray-100) !important;
     }
     body.dark-mode .table-primary th {
         background-color: #2b4c6f !important;
-        color: #f8f9fa !important;
+        color: var(--sono-gray-100) !important;
     }
     body.dark-mode .table-success {
         background-color: #1e4b33 !important;
-        color: #f8f9fa !important;
+        color: var(--sono-gray-100) !important;
     }
     body.dark-mode .table-success th {
         background-color: #1e4b33 !important;
-        color: #f8f9fa !important;
+        color: var(--sono-gray-100) !important;
     }
     body.dark-mode .table-bordered {
-        border-color: #495057;
+        border-color: var(--sono-gray-700);
     }
     body.dark-mode .table-warning {
         background-color: #6f5a1e !important;
-        color: #f8f9fa !important;
+        color: var(--sono-gray-100) !important;
     }
     body.dark-mode .table-light {
-        background-color: #343a40 !important;
-        color: #f8f9fa !important;
+        background-color: var(--sono-gray-800) !important;
+        color: var(--sono-gray-100) !important;
     }
     body.dark-mode .table-light th {
-        background-color: #343a40 !important;
-        color: #f8f9fa !important;
+        background-color: var(--sono-gray-800) !important;
+        color: var(--sono-gray-100) !important;
     }
     body.dark-mode .table-danger {
         background-color: #6f2c2c !important;
-        color: #f8f9fa !important;
+        color: var(--sono-gray-100) !important;
     }
     body.dark-mode .table-danger th {
         background-color: #6f2c2c !important;
-        color: #f8f9fa !important;
+        color: var(--sono-gray-100) !important;
     }
     .section-title i {
         margin-right: 0.5rem;
     }
     /* Badge styles for status */
     .badge-passed {
-        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        background: linear-gradient(135deg, var(--sono-green) 0%, #20c997 100%);
         color: white;
         padding: 0.45rem 1rem;
         border-radius: 6px;
@@ -295,7 +295,7 @@
         box-shadow: none;
     }
     .badge-failed {
-        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        background: linear-gradient(135deg, var(--sono-red) 0%, var(--sono-red-hover) 100%);
         color: white;
         padding: 0.45rem 1rem;
         border-radius: 6px;
@@ -314,7 +314,7 @@
         box-shadow: none;
     }
     .badge-available {
-        background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+        background: linear-gradient(135deg, var(--sono-cyan) 0%, var(--sono-cyan-hover) 100%);
         color: white;
         padding: 0.45rem 1rem;
         border-radius: 6px;
@@ -329,11 +329,11 @@
     }
     body.dark-mode .badge-available {
         background: linear-gradient(135deg, #2d4f5f 0%, #1e3744 100%);
-        border: 1px solid #17a2b8;
+        border: 1px solid var(--sono-cyan);
         box-shadow: none;
     }
     .badge-locked {
-        background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+        background: linear-gradient(135deg, var(--sono-gray-600) 0%, #5a6268 100%);
         color: white;
         padding: 0.45rem 1rem;
         border-radius: 6px;
@@ -348,11 +348,11 @@
     }
     body.dark-mode .badge-locked {
         background: linear-gradient(135deg, #3d4449 0%, #2d3338 100%);
-        border: 1px solid #6c757d;
+        border: 1px solid var(--sono-gray-600);
         box-shadow: none;
     }
     .badge-locked-progress {
-        background: linear-gradient(135deg, #6f42c1 0%, #5a32a3 100%);
+        background: linear-gradient(135deg, var(--sono-purple) 0%, #5a32a3 100%);
         color: white;
         padding: 0.45rem 1rem;
         border-radius: 6px;
@@ -367,11 +367,11 @@
     }
     body.dark-mode .badge-locked-progress {
         background: linear-gradient(135deg, #4a2d6b 0%, #3a2155 100%);
-        border: 1px solid #6f42c1;
+        border: 1px solid var(--sono-purple);
         box-shadow: none;
     }
     .badge-locked-attempts {
-        background: linear-gradient(135deg, #fd7e14 0%, #dc6502 100%);
+        background: linear-gradient(135deg, var(--sono-orange) 0%, #dc6502 100%);
         color: white;
         padding: 0.45rem 1rem;
         border-radius: 6px;
@@ -386,11 +386,11 @@
     }
     body.dark-mode .badge-locked-attempts {
         background: linear-gradient(135deg, #8b4513 0%, #6d3510 100%);
-        border: 1px solid #fd7e14;
+        border: 1px solid var(--sono-orange);
         box-shadow: none;
     }
     .badge-in-progress {
-        background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+        background: linear-gradient(135deg, var(--sono-yellow) 0%, #e0a800 100%);
         color: #000;
         padding: 0.45rem 1rem;
         border-radius: 6px;
@@ -405,8 +405,8 @@
     }
     body.dark-mode .badge-in-progress {
         background: linear-gradient(135deg, #5f4b2d 0%, #4a3a22 100%);
-        color: #ffc107;
-        border: 1px solid #ffc107;
+        color: var(--sono-yellow);
+        border: 1px solid var(--sono-yellow);
         box-shadow: none;
     }
     /* Row background colors based on training status - only on hover */
@@ -448,7 +448,7 @@
     }
     /* Action buttons */
     .btn-start-training {
-        background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+        background: linear-gradient(135deg, var(--sono-blue) 0%, var(--sono-blue-hover) 100%);
         color: white;
         border: none;
         padding: 0.65rem 1.5rem;
@@ -464,22 +464,22 @@
         letter-spacing: 0.3px;
     }
     .btn-start-training:hover {
-        background: linear-gradient(135deg, #0a58ca 0%, #084298 100%);
+        background: linear-gradient(135deg, var(--sono-blue-hover) 0%, var(--sono-blue-active) 100%);
         transform: translateY(-1px);
         box-shadow: 0 5px 12px rgba(13,110,253,0.4);
         color: white;
         text-decoration: none;
     }
     body.dark-mode .btn-start-training {
-        background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+        background: linear-gradient(135deg, var(--sono-blue) 0%, var(--sono-blue-hover) 100%);
         box-shadow: 0 2px 4px rgba(13,110,253,0.3);
     }
     body.dark-mode .btn-start-training:hover {
-        background: linear-gradient(135deg, #0a58ca 0%, #084298 100%);
+        background: linear-gradient(135deg, var(--sono-blue-hover) 0%, var(--sono-blue-active) 100%);
         box-shadow: 0 4px 8px rgba(13,110,253,0.4);
     }
     .btn-retry-training {
-        background: linear-gradient(135deg, #fd7e14 0%, #dc6502 100%);
+        background: linear-gradient(135deg, var(--sono-orange) 0%, #dc6502 100%);
         color: white;
         border: none;
         padding: 0.65rem 1.5rem;
@@ -510,7 +510,7 @@
         box-shadow: 0 4px 12px rgba(214,96,17,0.4);
     }
     .btn-review {
-        background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+        background: linear-gradient(135deg, var(--sono-gray-600) 0%, #5a6268 100%);
         color: white;
         border: none;
         padding: 0.65rem 1.5rem;
@@ -526,15 +526,15 @@
         box-shadow: 0 2px 4px rgba(108,117,125,0.2);
     }
     .btn-review:hover {
-        background: linear-gradient(135deg, #5a6268 0%, #495057 100%);
+        background: linear-gradient(135deg, #5a6268 0%, var(--sono-gray-700) 100%);
         color: white;
         text-decoration: none;
         transform: translateY(-1px);
         box-shadow: 0 4px 8px rgba(108,117,125,0.3);
     }
     body.dark-mode .btn-review {
-        background-color: #495057;
-        border: 1px solid #6c757d;
+        background-color: var(--sono-gray-700);
+        border: 1px solid var(--sono-gray-600);
     }
     body.dark-mode .btn-review:hover {
         background-color: #3d4449;
@@ -554,42 +554,42 @@
     }
     .score-line .label {
         font-weight: 600;
-        font-size: 0.75rem;
+        font-size: 0.8rem;
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        color: #495057;
+        color: var(--sono-gray-700);
         min-width: 35px;
     }
     body.dark-mode .score-line .label {
-        color: #adb5bd;
+        color: var(--sono-gray-500);
     }
     .score-line .value {
         font-weight: 600;
     }
     .score-line .value.passed {
-        color: #28a745;
+        color: var(--sono-green);
     }
     .score-line .value.failed {
-        color: #dc3545;
+        color: var(--sono-red);
     }
     body.dark-mode .score-line .value.passed {
-        color: #75b798;
+        color: var(--sono-green-light);
     }
     body.dark-mode .score-line .value.failed {
-        color: #ea868f;
+        color: var(--sono-red-light);
     }
     .score-line .icon-check {
-        color: #28a745;
+        color: var(--sono-green);
         font-weight: bold;
     }
     body.dark-mode .score-line .icon-check {
-        color: #75b798;
+        color: var(--sono-green-light);
     }
     .text-muted {
-        color: #6c757d !important;
+        color: var(--sono-gray-600) !important;
     }
     body.dark-mode .text-muted {
-        color: #adb5bd !important;
+        color: var(--sono-gray-500) !important;
     }
     .score-display {
         font-size: 1.1rem;
@@ -607,11 +607,11 @@
     }
     .best-score strong, .last-score strong {
         font-weight: 600;
-        color: #495057;
+        color: var(--sono-gray-700);
     }
     body.dark-mode .best-score strong, 
     body.dark-mode .last-score strong {
-        color: #adb5bd;
+        color: var(--sono-gray-500);
     }
     .best-answers, .last-answers {
         margin-bottom: 0.3rem;
@@ -619,27 +619,27 @@
     }
     .best-answers strong, .last-answers strong {
         font-weight: 600;
-        color: #495057;
+        color: var(--sono-gray-700);
         display: block;
         margin-bottom: 0.2rem;
     }
     body.dark-mode .best-answers strong, 
     body.dark-mode .last-answers strong {
-        color: #adb5bd;
+        color: var(--sono-gray-500);
     }
     .score-passed {
         background-color: rgba(40, 167, 69, 0.1);
-        color: #28a745;
+        color: var(--sono-green);
         border: 2px solid rgba(40, 167, 69, 0.3);
     }
     .score-failed {
         background-color: rgba(220, 53, 69, 0.1);
-        color: #dc3545;
+        color: var(--sono-red);
         border: 2px solid rgba(220, 53, 69, 0.3);
     }
     body.dark-mode .score-passed {
         background-color: rgba(40, 167, 69, 0.2);
-        color: #75b798;
+        color: var(--sono-green-light);
     }
     body.dark-mode .score-failed {
         background-color: rgba(220, 53, 69, 0.2);
@@ -648,54 +648,54 @@
     /* Attempt info */
     .attempt-info {
         font-size: 0.85rem;
-        color: #6c757d;
+        color: var(--sono-gray-600);
         display: flex;
         align-items: center;
         gap: 0.3rem;
     }
     body.dark-mode .attempt-info {
-        color: #adb5bd;
+        color: var(--sono-gray-500);
     }
     .training-name-cell {
         font-weight: 600;
         font-size: 1rem;
     }
     body.dark-mode .training-name-cell {
-        color: #f8f9fa;
+        color: var(--sono-gray-100);
     }
     .info-tooltip {
         display: inline-block;
         margin-left: 0.3rem;
-        color: #6c757d;
+        color: var(--sono-gray-600);
         cursor: help;
     }
     body.dark-mode .info-tooltip {
-        color: #adb5bd;
+        color: var(--sono-gray-500);
     }
     /* Badge bg-light fix for dark mode */
     body.dark-mode .badge.bg-light {
-        background-color: #495057 !important;
-        color: #f8f9fa !important;
-        border: 1px solid #6c757d;
+        background-color: var(--sono-gray-700) !important;
+        color: var(--sono-gray-100) !important;
+        border: 1px solid var(--sono-gray-600);
     }
     body.dark-mode .badge.bg-danger {
         background-color: #5f2d2d !important;
-        border: 1px solid #dc3545;
+        border: 1px solid var(--sono-red);
     }
     /* Table cell text colors */
     body.dark-mode .table td strong {
-        color: #f8f9fa;
+        color: var(--sono-gray-100);
     }
     body.dark-mode .text-muted {
-        color: #adb5bd !important;
+        color: var(--sono-gray-500) !important;
     }
     /* SweetAlert2 dark mode */
     .swal-dark-mode {
-        border: 1px solid #495057 !important;
+        border: 1px solid var(--sono-gray-700) !important;
     }
     body.dark-mode .swal2-icon.swal2-warning {
-        border-color: #ffc107 !important;
-        color: #ffc107 !important;
+        border-color: var(--sono-yellow) !important;
+        color: var(--sono-yellow) !important;
     }
     /* Answers info styling */
     .answers-info {
@@ -705,29 +705,29 @@
         font-size: 0.85rem;
     }
     .correct-answers {
-        color: #28a745;
+        color: var(--sono-green);
         font-weight: 600;
     }
     body.dark-mode .correct-answers {
-        color: #75b798;
+        color: var(--sono-green-light);
     }
     .incorrect-answers {
-        color: #dc3545;
+        color: var(--sono-red);
         font-weight: 600;
     }
     body.dark-mode .incorrect-answers {
-        color: #ea868f;
+        color: var(--sono-red-light);
     }
     /* Average score display */
     .average-score-display {
-        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        background: linear-gradient(135deg, var(--sono-gray-100) 0%, var(--sono-gray-200) 100%);
         padding: 1rem;
         border-radius: 8px;
         margin-top: 1rem;
     }
     body.dark-mode .average-score-display {
         background: linear-gradient(135deg, #2a2f35 0%, #1f2428 100%);
-        border-color: #495057;
+        border-color: var(--sono-gray-700);
     }
 </style>
 
@@ -735,46 +735,54 @@
 <!-- JAVASCRIPT: Confirmación antes de iniciar -->
 <!-- ============================================ -->
 <script>
-    // Función para confirmar antes de iniciar un training (con advertencia si hay retries pendientes)
-    function confirmStartTraining(trainingUrl, previousHasRetries, trainingName, isFinalExam = false) {
-        const isDarkMode = document.body.classList.contains('dark-mode');
-        
-        if (previousHasRetries) {
-            let message = "";
-            if (isFinalExam) {
-                message = "{% trans 'Starting Final Exam' %}: <strong>" + trainingName + "</strong><br><br>" +
-                          "{% trans 'All previous trainings with remaining attempts will be locked and you will not be able to retry them.' %}<br>" +
-                          "{% trans 'You will keep your current scores.' %}";
-            } else {
-                message = "{% trans 'Starting' %} <strong>" + trainingName + "</strong><br><br>" +
-                          "{% trans 'The previous training will be locked and you will not be able to retry it.' %}<br>" +
-                          "{% trans 'You will keep your current score.' %}";
-            }
-            
-            Swal.fire({
-                title: "{% trans 'Warning!' %}",
-                html: message,
-                icon: "warning",
-                showCancelButton: true,
-                confirmButtonText: "{% trans 'Continue Anyway' %}",
-                cancelButtonText: "{% trans 'Cancel' %}",
-                confirmButtonColor: '#dc3545',
-                cancelButtonColor: '#6c757d',
-                background: isDarkMode ? '#2b3035' : '#fff',
-                color: isDarkMode ? '#e9ecef' : '#212529',
-                customClass: {
-                    popup: isDarkMode ? 'swal-dark-mode' : ''
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    window.location.href = trainingUrl;
-                }
-            });
-        } else {
-            // Si no tiene retries anteriores, ir directamente
-            window.location.href = trainingUrl;
-        }
+    // Iniciar un training o el examen final: son enlaces reales (funcionan sin JS). Si iniciarlo
+    // bloquea reintentos pendientes, se pide confirmación antes de navegar.
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
     }
+
+    document.addEventListener('click', function (event) {
+        const link = event.target.closest('a.js-confirm-start');
+        if (!link || link.dataset.hasRetries !== 'true') {
+            return;
+        }
+        event.preventDefault();
+        const isDarkMode = document.body.classList.contains('dark-mode');
+        // El nombre lo escribe el admin: se escapa antes de insertarlo como HTML
+        const name = '<strong>' + escapeHtml(link.dataset.trainingName) + '</strong>';
+        let message;
+        if (link.dataset.finalExam === 'true') {
+            message = "{% trans 'Starting Final Exam' %}: " + name + "<br><br>" +
+                      "{% trans 'All previous trainings with remaining attempts will be locked and you will not be able to retry them.' %}<br>" +
+                      "{% trans 'You will keep your current scores.' %}";
+        } else {
+            message = "{% trans 'Starting' %} " + name + "<br><br>" +
+                      "{% trans 'The previous training will be locked and you will not be able to retry it.' %}<br>" +
+                      "{% trans 'You will keep your current score.' %}";
+        }
+
+        Swal.fire({
+            title: "{% trans 'Warning!' %}",
+            html: message,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonText: "{% trans 'Continue Anyway' %}",
+            cancelButtonText: "{% trans 'Cancel' %}",
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#6c757d',
+            background: isDarkMode ? '#2b3035' : '#fff',
+            color: isDarkMode ? '#e9ecef' : '#212529',
+            customClass: {
+                popup: isDarkMode ? 'swal-dark-mode' : ''
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                window.location.href = link.href;
+            }
+        });
+    });
 </script>
 
 <!-- ============================================ -->
@@ -1007,7 +1015,7 @@
                                     
                                     {# Caso 5: Training disponible para iniciar (primer intento o nuevo) #}
                                     {% elif ct.enabled and ct.can_retry %}
-                                        <a href="javascript:void(0);" onclick="confirmStartTraining('{% url 'trainingApp:block_deploy_list' course.id ct.training.id %}', {{ ct.previous_has_retries|yesno:'true,false' }}, '{{ ct.training.name_training|escapejs }}')" class="btn-start-training">
+                                        <a href="{% url 'trainingApp:block_deploy_list' course.id ct.training.id %}" class="btn-start-training js-confirm-start" data-has-retries="{{ ct.previous_has_retries|yesno:'true,false' }}" data-training-name="{{ ct.training.name_training }}">
                                             <i class="bi bi-play-fill"></i> {% trans "Start" %}
                                         </a>
                                     
@@ -1025,11 +1033,11 @@
                 <!-- DISPLAY: Promedio de puntajes -->
                 <!-- ============================================ -->
                 {% if course_trainings %}
-                <div class="average-score-display" style="border-left: 4px solid {% if meets_average_requirement %}#28a745{% else %}#ffc107{% endif %};">
+                <div class="average-score-display" style="border-left: 4px solid {% if meets_average_requirement %}var(--sono-green){% else %}var(--sono-yellow){% endif %};">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <strong><i class="bi bi-graph-up"></i> {% trans "Average Score from Best Attempts" %}:</strong>
-                            <span class="ms-2" style="font-size: 1.3rem; font-weight: 600; color: {% if meets_average_requirement %}#28a745{% else %}#ffc107{% endif %};">
+                            <span class="ms-2" style="font-size: 1.3rem; font-weight: 600; color: {% if meets_average_requirement %}var(--sono-green){% else %}var(--sono-yellow-text){% endif %};">
                                 {{ average_score }}%
                             </span>
                         </div>
@@ -1102,7 +1110,7 @@
                         <td>
                             {% if final_exam_attempt %}
                                 <strong style="font-size: 1.1em; 
-                                    {% if final_exam_attempt and final_exam_attempt.state == 'passed' %}color: #28a745;{% else %}color: #dc3545;{% endif %}">
+                                    {% if final_exam_attempt and final_exam_attempt.state == 'passed' %}color: var(--sono-green);{% else %}color: var(--sono-red);{% endif %}">
                                     {{ final_exam_attempt.score_percentage }}%
                                 </strong>
                             {% else %}
@@ -1156,7 +1164,7 @@
                                     </div>
                                 {% endif %}
                                 {# Debajo del botón y sin cortes: al lado no entra en el ancho de la columna #}
-                                <span class="d-block mt-2 text-nowrap" style="color: #28a745; font-weight: 600;"><i class="bi bi-trophy-fill"></i> {% trans "Exam Passed!" %}</span>
+                                <span class="d-block mt-2 text-nowrap" style="color: var(--sono-green); font-weight: 600;"><i class="bi bi-trophy-fill"></i> {% trans "Exam Passed!" %}</span>
 
                             {# Intentos agotados sin aprobar: solo revisar (rehacerlo requiere que un admin reinicie el curso) #}
                             {% elif final_exam_exhausted %}
@@ -1166,7 +1174,7 @@
 
                             {# Examen disponible: todos los trainings completados y promedio suficiente #}
                             {% elif can_take_final_exam %}
-                                <a href="javascript:void(0);" onclick="confirmStartTraining('{% url 'trainingApp:block_deploy_list' course.id course.final_exam.id %}', {{ has_trainings_with_retries|yesno:'true,false' }}, '{{ course.final_exam.name_training|escapejs }}', true)" class="btn-start-training">
+                                <a href="{% url 'trainingApp:block_deploy_list' course.id course.final_exam.id %}" class="btn-start-training js-confirm-start" data-has-retries="{{ has_trainings_with_retries|yesno:'true,false' }}" data-training-name="{{ course.final_exam.name_training }}" data-final-exam="true">
                                     <i class="bi bi-pencil-square"></i> {% trans "Take Final Exam" %}
                                 </a>
                             

@@ -402,6 +402,7 @@ class TrainingQuestionAdmin(MediaPreviewMixin, TranslatedModelAdmin):
                 ("deploy_sound", "audio_preview"),
                 "reuse_sound",
                 "deploy_image",
+                "image_description",
                 "reuse_image",
             )
         )
@@ -1233,6 +1234,7 @@ class TrainingQuestionInline(MediaPreviewMixin, TranslatedStackedInline):
         ("deploy_sound", "audio_preview"),
         "reuse_sound",
         "deploy_image",
+        "image_description",
         "reuse_image",
         "correct_option",
         "order",

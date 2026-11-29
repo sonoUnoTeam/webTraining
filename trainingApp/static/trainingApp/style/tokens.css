@@ -1,0 +1,56 @@
+/*
+ * Paleta común del sitio. Las plantillas usan estas variables en lugar de escribir el color,
+ * así un cambio de paleta se hace en un solo lugar.
+ *
+ * - Grises y colores de estado: los de Bootstrap 5, que es la base visual del sitio.
+ * - --sono-primary (#2c6e8a) es el color de marca para fondos con texto blanco (5.7:1, WCAG AA).
+ *   El celeste --sono-accent (#6eb5d4) da solo 2.3:1 contra blanco: usarlo para bordes,
+ *   íconos grandes o como texto sobre fondo oscuro, nunca de fondo para texto blanco.
+ */
+:root {
+    /* Marca */
+    --sono-primary: #2c6e8a;
+    --sono-primary-hover: #24596f;
+    --sono-accent: #6eb5d4;
+    --sono-accent-light: #88c5db;
+    --sono-title-dark: #2c3e50;
+    --sono-focus: #ffbf47;
+
+    /* Grises (Bootstrap) */
+    --sono-white: #ffffff;
+    --sono-gray-100: #f8f9fa;
+    --sono-gray-200: #e9ecef;
+    --sono-gray-300: #dee2e6;
+    --sono-gray-400: #ced4da;
+    --sono-gray-500: #adb5bd;
+    --sono-gray-600: #6c757d;
+    --sono-gray-700: #495057;
+    --sono-gray-800: #343a40;
+    --sono-gray-900: #212529;
+
+    /* Superficies del modo oscuro */
+    --sono-dark-bg: #1a1d20;
+    --sono-dark-surface: #2b3035;
+
+    /* Estados */
+    --sono-blue: #0d6efd;
+    --sono-blue-hover: #0a58ca;
+    --sono-blue-active: #084298;
+    --sono-green: #28a745;
+    --sono-green-hover: #218838;
+    --sono-green-light: #75b798;
+    --sono-red: #dc3545;
+    --sono-red-hover: #c82333;
+    --sono-red-light: #ea868f;
+    --sono-yellow: #ffc107;
+    --sono-yellow-text: #856404; /* amarillo legible como texto sobre fondo claro (5.7:1) */
+    --sono-orange: #fd7e14;
+    --sono-cyan: #17a2b8;
+    --sono-cyan-hover: #138496;
+    --sono-purple: #6f42c1;
+}
+
+/* En modo oscuro el amarillo puro ya contrasta bien como texto */
+body.dark-mode {
+    --sono-yellow-text: #ffc107;
+}

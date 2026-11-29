@@ -5,99 +5,99 @@
 <style>
     /* Dark mode table styles */
     body.dark-mode .table {
-        color: #f8f9fa;
+        color: var(--sono-gray-100);
     }
     body.dark-mode .table thead th {
-        color: #f8f9fa;
-        border-color: #495057;
-        background-color: #343a40;
+        color: var(--sono-gray-100);
+        border-color: var(--sono-gray-700);
+        background-color: var(--sono-gray-800);
     }
     body.dark-mode .table tbody td {
-        color: #dee2e6;
-        border-color: #495057;
+        color: var(--sono-gray-300);
+        border-color: var(--sono-gray-700);
     }
     body.dark-mode .table-primary {
         background-color: #1a3a52 !important;
-        color: #f8f9fa !important;
+        color: var(--sono-gray-100) !important;
     }
     body.dark-mode .table-primary th {
         background-color: #1a3a52 !important;
-        color: #f8f9fa !important;
+        color: var(--sono-gray-100) !important;
     }
     body.dark-mode .table tbody tr {
         background-color: #2d3e50 !important;
     }
     body.dark-mode .table-bordered {
-        border-color: #495057;
+        border-color: var(--sono-gray-700);
     }
     
     /* Dark mode card styles */
     body.dark-mode .card {
-        background-color: #2b3035;
-        color: #e9ecef;
-        border-color: #495057;
+        background-color: var(--sono-dark-surface);
+        color: var(--sono-gray-200);
+        border-color: var(--sono-gray-700);
     }
     body.dark-mode .card-header {
-        background-color: #1a1d20;
-        color: #ffffff;
-        border-bottom-color: #495057;
+        background-color: var(--sono-dark-bg);
+        color: var(--sono-white);
+        border-bottom-color: var(--sono-gray-700);
     }
     body.dark-mode .card-body {
-        background-color: #2b3035;
+        background-color: var(--sono-dark-surface);
     }
     body.dark-mode .list-group-item {
-        background-color: #2b3035;
-        color: #e9ecef;
-        border-color: #495057;
+        background-color: var(--sono-dark-surface);
+        color: var(--sono-gray-200);
+        border-color: var(--sono-gray-700);
     }
     
     /* Dark mode button styles */
     body.dark-mode .btn-info {
-        background-color: #17a2b8;
-        border-color: #17a2b8;
-        color: #fff;
+        background-color: var(--sono-cyan);
+        border-color: var(--sono-cyan);
+        color: var(--sono-white);
     }
     body.dark-mode .btn-info:hover {
-        background-color: #138496;
+        background-color: var(--sono-cyan-hover);
         border-color: #117a8b;
     }
     
     /* Dark mode pagination styles */
     body.dark-mode .pagination .page-link {
-        background-color: #343a40;
-        border-color: #495057;
-        color: #adb5bd;
+        background-color: var(--sono-gray-800);
+        border-color: var(--sono-gray-700);
+        color: var(--sono-gray-500);
     }
     body.dark-mode .pagination .page-link:hover {
-        background-color: #495057;
-        border-color: #6c757d;
-        color: #f8f9fa;
+        background-color: var(--sono-gray-700);
+        border-color: var(--sono-gray-600);
+        color: var(--sono-gray-100);
     }
     body.dark-mode .pagination .page-item.active .page-link {
-        background-color: #0d6efd;
-        border-color: #0d6efd;
-        color: #fff;
+        background-color: var(--sono-blue);
+        border-color: var(--sono-blue);
+        color: var(--sono-white);
     }
     body.dark-mode .pagination .page-item.disabled .page-link {
-        background-color: #212529;
-        border-color: #343a40;
-        color: #6c757d;
+        background-color: var(--sono-gray-900);
+        border-color: var(--sono-gray-800);
+        color: var(--sono-gray-600);
     }
     
     /* Dark mode text styles */
     body.dark-mode h1 {
-        color: #f8f9fa;
+        color: var(--sono-gray-100);
     }
     body.dark-mode .lead {
-        color: #dee2e6;
+        color: var(--sono-gray-300);
     }
     body.dark-mode .blockquote {
-        color: #dee2e6;
+        color: var(--sono-gray-300);
     }
     
     /* Dark mode link/text in table */
     body.dark-mode td a:not(.btn) {
-        color: #adb5bd;
+        color: var(--sono-gray-500);
         text-decoration: none;
     }
 </style>

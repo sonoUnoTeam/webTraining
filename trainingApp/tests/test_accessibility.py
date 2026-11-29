@@ -106,3 +106,89 @@ class TrainingPageTitleTests(TestCase):
         before_h1 = response.content.decode().split("<main", 1)[1].split("<h1", 1)[0]
         self.assertNotIn("Tutorial", re.sub(r"<[^>]+>", " ", before_h1))
         self.assertEqual(page_title(response), "Tutorial · sonoTrainings")
+
+
+@simple_static_storage
+class QuestionPageTests(TestCase):
+    def setUp(self):
+        # Un pedido a /es/ deja el español activo en el hilo y afectaría a los tests siguientes
+        self.addCleanup(translation.deactivate)
+        group = make_group()
+        make_trainee("ana", group)
+        self.training = make_training("Ruido", questions_per_block=2)
+        self.course = make_course("Sonification 101", [self.training], groups=[group])
+        self.question = questions_of(self.training)[0]
+        self.client.login(username="ana", password=PASSWORD)
+
+    def question_page(self, language="en"):
+        with translation.override(language):
+            list_url = reverse(
+                "trainingApp:block_deploy_list", args=(self.course.id, self.training.id)
+            )
+            url = reverse(
+                "trainingApp:forms",
+                args=(self.course.id, self.training.id, self.question.block_id),
+            )
+        self.client.get(list_url)
+        return self.client.get(url).content.decode()
+
+    def test_choices_are_native_radios_without_a_fake_radio_wrapper(self):
+        html = self.question_page()
+        self.assertNotIn('role="radio"', html)
+        self.assertNotIn("aria-checked", html)
+        self.assertEqual(
+            len(re.findall(r'<input[^>]*type="radio"', html)),
+            Choice.objects.filter(deploy=self.question).count(),
+        )
+
+    def test_progress_text_is_one_translated_sentence(self):
+        self.assertIn("Pregunta 1 de 2", self.question_page("es"))
+
+    def test_audio_has_a_translated_accessible_name(self):
+        self.question.deploy_sound = "trainingApp/sound/tono.mp3"
+        self.question.save()
+        self.assertIn('aria-label="Question audio"', self.question_page("en"))
+        self.assertIn('aria-label="Audio de la pregunta"', self.question_page("es"))
+
+    def test_image_alt_uses_its_description_not_the_question(self):
+        self.question.deploy_image = "trainingApp/images/grafico.png"
+        self.question.save()
+        self.assertIn('alt="Imagen de la pregunta"', self.question_page("es"))
+
+        self.question.image_description_en = "Rising line with a peak"
+        self.question.save()
+        html = self.question_page("en")
+        self.assertIn('alt="Rising line with a peak"', html)
+        self.assertNotIn(f'alt="{self.question.question}"', html)
+
+
+@simple_static_storage
+class CourseDetailStartLinkTests(TestCase):
+    def test_start_links_are_real_links_with_the_name_escaped(self):
+        group = make_group()
+        make_trainee("ana", group)
+        training = make_training("<b>Ruido</b>")
+        course = make_course("Course", [training], groups=[group])
+        self.client.login(username="ana", password=PASSWORD)
+
+        html = self.client.get(
+            reverse("trainingApp:course_detail", args=(course.id,))
+        ).content.decode()
+
+        start_url = reverse(
+            "trainingApp:block_deploy_list", args=(course.id, training.id)
+        )
+        self.assertIn(
+            f'href="{start_url}" class="btn-start-training js-confirm-start"', html
+        )
+        self.assertIn('data-training-name="&lt;b&gt;Ruido&lt;/b&gt;"', html)
+        self.assertNotIn("javascript:void", html)
+
+
+@simple_static_storage
+class ThemeTests(TestCase):
+    def test_theme_is_applied_before_the_page_renders(self):
+        html = self.client.get("/en/").content.decode()
+        body = html.split("<body", 1)[1]
+        # El script del tema es lo primero dentro del <body>, antes del navbar
+        self.assertLess(body.index("prefers-color-scheme"), body.index("<nav"))

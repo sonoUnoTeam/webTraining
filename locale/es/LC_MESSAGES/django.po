@@ -3937,3 +3937,27 @@ msgstr "código del certificado"
 
 msgid "Certificate code: %(code)s"
 msgstr "Código del certificado: %(code)s"
+
+msgid "View tutorial"
+msgstr "Ver tutorial"
+
+msgid "Continue where you left off"
+msgstr "Continúa donde lo dejaste"
+
+#, python-format
+msgid "%(completed)s of %(counter)s training completed"
+msgid_plural "%(completed)s of %(counter)s trainings completed"
+msgstr[0] "%(completed)s de %(counter)s training completado"
+msgstr[1] "%(completed)s de %(counter)s trainings completados"
+
+msgid "Image of the question"
+msgstr "Imagen de la pregunta"
+
+msgid "Question audio"
+msgstr "Audio de la pregunta"
+
+msgid "image description"
+msgstr "descripción de la imagen"
+
+msgid "Describes the image for screen reader users (e.g. what the graph shows). Do not repeat the question text."
+msgstr "Describe la imagen para quienes usan lector de pantalla (p. ej. qué muestra el gráfico). No repitas el texto de la pregunta."
