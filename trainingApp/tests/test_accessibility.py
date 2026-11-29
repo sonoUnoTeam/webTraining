@@ -192,3 +192,23 @@ class ThemeTests(TestCase):
         body = html.split("<body", 1)[1]
         # El script del tema es lo primero dentro del <body>, antes del navbar
         self.assertLess(body.index("prefers-color-scheme"), body.index("<nav"))
+
+
+@simple_static_storage
+class TutorialStylesTests(TestCase):
+    def test_styles_load_in_the_head_not_after_the_content(self):
+        html = self.client.get("/en/trainingApp/tutorial/").content.decode()
+        head, body = html.split("</head>", 1)
+        # Con el CSS dentro del contenido, el navegador mostraba los modales de ejemplo un instante
+        self.assertIn("trainingApp/style/tutorial.css", head)
+        self.assertNotIn("<style", body)
+
+    def test_example_images_and_sounds_are_static_files_that_exist(self):
+        from django.contrib.staticfiles import finders
+
+        html = self.client.get("/en/trainingApp/tutorial/").content.decode()
+        self.assertNotIn("/media/", html)
+        paths = set(re.findall(r"/static/(trainingApp/tutorial/[\w./-]+)", html))
+        self.assertEqual(len(paths), 12)  # 6 gráficos y 6 sonidos
+        for path in paths:
+            self.assertIsNotNone(finders.find(path), path)

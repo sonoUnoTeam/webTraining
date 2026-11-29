@@ -99,61 +99,27 @@
         </nav>
     </header>
 
-    <style>
-        .main-header {
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-            transition: box-shadow 0.3s ease;
-        }
-        
-        .main-header.scrolled {
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-        }
-        
-        body.dark-mode .main-header.scrolled {
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-        }
-        
-        .language-switcher {
-            padding: 0.25rem;
-            border-radius: 0.5rem;
-            background-color: rgba(255, 255, 255, 0.1);
-        }
-        
-        .language-btn {
-            padding: 0.25rem 0.75rem;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            background-color: transparent;
-            color: rgba(255, 255, 255, 0.8);
-            border-radius: 0.375rem;
-            transition: all 0.2s ease;
-            font-weight: 600;
-            font-size: 0.875rem;
-        }
-        
-        .language-btn:hover {
-            background-color: rgba(255, 255, 255, 0.2);
-            color: white;
-            border-color: rgba(255, 255, 255, 0.5);
-        }
-        
-        .language-btn.active {
-            background-color: var(--sono-blue);
-            color: white;
-            border-color: var(--sono-blue);
-        }
-        
-        .language-switcher svg {
-            color: rgba(255, 255, 255, 0.8);
-        }
-        
-        body.dark-mode .language-switcher {
-            background-color: rgba(0, 0, 0, 0.3);
-        }
-    </style>
 
     <script>
+        // Altura real del navbar (fijo arriba) en --sono-header-height, para que otros elementos
+        // fijos (p. ej. la barra de secciones del tutorial) se peguen justo debajo. Cambia con el
+        // ancho de la ventana, el zoom o el menú desplegado en móvil.
+        (function () {
+            const header = document.querySelector('.main-header');
+            if (!header) {
+                return;
+            }
+            const update = function () {
+                document.documentElement.style.setProperty('--sono-header-height', header.offsetHeight + 'px');
+            };
+            update();
+            if (window.ResizeObserver) {
+                new ResizeObserver(update).observe(header);
+            } else {
+                window.addEventListener('resize', update);
+            }
+        })();
+
         // Agregar sombra a la navbar al hacer scroll
         window.addEventListener('scroll', function() {
             const header = document.querySelector('.main-header');
