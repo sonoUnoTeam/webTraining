@@ -13,10 +13,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
 
+    <link rel="stylesheet" href="{% static 'trainingApp/style/tokens.css' %}">    <!-- Paleta común (variables --sono-*) -->
     <link rel="stylesheet" href="{% static 'trainingApp/style/style.css' %}">    <!-- Se utiliza un archivo estatico con la sintaxis  -->
     <link rel="stylesheet" href="{% static 'userApp/style/userapp-styles.css' %}">    <!-- Estilos mejorados de userApp -->
+    {% block extra_css %}{% endblock %}
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <!-- Favicon -->
@@ -26,6 +28,21 @@
     <title>{% block title %}sonoTrainings{% endblock %} · sonoTrainings</title>
 </head>
 <body style="display: flex; flex-direction: column; min-height: 100vh;">
+    <script>
+        // Se aplica el tema antes de dibujar la página para evitar el destello del tema claro.
+        // Sin preferencia guardada se usa la del sistema operativo.
+        (function () {
+            let theme = null;
+            try {
+                theme = localStorage.getItem('theme');
+            } catch (e) {}
+            if (theme !== 'dark' && theme !== 'light') {
+                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                theme = prefersDark ? 'dark' : 'light';
+            }
+            document.body.classList.toggle('dark-mode', theme === 'dark');
+        })();
+    </script>
     <!-- Enlace oculto para saltar la navegación; se muestra al recibir el foco -->
     <a class="visually-hidden-focusable skip-link" href="#contenido">{% trans "Skip to main content" %}</a>
     <!-- Se incluye la navbar -->
@@ -63,12 +80,8 @@
             }
         }
 
-        // Cargar preferencia de tema guardada (localStorage puede no estar disponible)
-        let savedTheme = 'light';
-        try {
-            savedTheme = localStorage.getItem('theme') || 'light';
-        } catch (e) {}
-        applyTheme(savedTheme);
+        // Sincroniza íconos y aria-pressed con el tema que ya se aplicó al abrir el <body>
+        applyTheme(document.body.classList.contains('dark-mode') ? 'dark' : 'light');
 
         // Toggle de tema
         document.getElementById('themeToggle').addEventListener('click', function() {

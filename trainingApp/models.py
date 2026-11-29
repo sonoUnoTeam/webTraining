@@ -347,6 +347,16 @@ class TrainingQuestion(AutoOrderMixin):
         max_length=255,
         blank=True,
     )
+    # Texto alternativo de la imagen para lectores de pantalla: describe el gráfico, no repite la pregunta
+    image_description = models.CharField(
+        _("image description"),
+        max_length=255,
+        blank=True,
+        help_text=_(
+            "Describes the image for screen reader users (e.g. what the graph shows). "
+            "Do not repeat the question text."
+        ),
+    )
     deploy_sound = models.FileField(
         _("sound"),
         upload_to="trainingApp/sound",

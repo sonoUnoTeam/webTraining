@@ -162,6 +162,44 @@ def final_exam_unlocked(trainee, course):
     return average >= float(course.required_average_score)
 
 
+def course_to_resume(trainee):
+    """
+    Vuelta activa sin terminar, de un curso que el trainee todavía ve, donde tuvo actividad más
+    recientemente (la del intento iniciado por última vez). None si no tiene ninguna empezada.
+    """
+    return (
+        TraineeCourse.objects.filter(
+            trainee=trainee,
+            is_current=True,
+            course__in=visible_courses(trainee),
+            trainee_trainings__isnull=False,
+        )
+        .exclude(
+            state__in=[
+                TraineeCourse.StateTraineeCourse.Completed,
+                TraineeCourse.StateTraineeCourse.Failed,
+            ]
+        )
+        .annotate(last_activity=Max("trainee_trainings__pub_date"))
+        .select_related("course")
+        .order_by("-last_activity", "-id")
+        .first()
+    )
+
+
+def trainings_completed(trainee_course):
+    """(trainings del curso con al menos un intento terminado en la vuelta, total de trainings activos)."""
+    training_ids = [ct.training_id for ct in course_trainings(trainee_course.course)]
+    completed = (
+        trainee_course.trainee_trainings.filter(training_id__in=training_ids)
+        .exclude(state=IN_PROGRESS)
+        .values("training")
+        .distinct()
+        .count()
+    )
+    return completed, len(training_ids)
+
+
 def check_can_attempt(trainee, course, training):
     """
     Devuelve None si el trainee puede iniciar o continuar un intento de `training` en `course`;

@@ -26,7 +26,7 @@ class TrainingBlockTranslationOptions(TranslationOptions):
 
 
 class TrainingQuestionTranslationOptions(TranslationOptions):
-    fields = ("question",)  # campos para traducir
+    fields = ("question", "image_description")  # campos para traducir
 
 
 class ChoiceTranslationOptions(TranslationOptions):

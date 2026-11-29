@@ -173,12 +173,12 @@
 <style>
     .form-control, .form-select {
         border-radius: 0.375rem;
-        border: 1px solid #ced4da;
+        border: 1px solid var(--sono-gray-400);
         padding: 0.625rem 0.75rem;
         transition: all 0.2s ease;
     }
     .form-control:focus, .form-select:focus {
-        border-color: #0d6efd;
+        border-color: var(--sono-blue);
         box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
     }
     
@@ -188,16 +188,16 @@
         align-items: center;
         min-height: 1.5rem;
         padding: 0.5rem 1rem;
-        background-color: #f8f9fa;
-        border: 1px solid #e9ecef;
+        background-color: var(--sono-gray-100);
+        border: 1px solid var(--sono-gray-200);
         border-radius: 0.375rem;
         margin-bottom: 0.5rem;
         transition: all 0.2s ease;
     }
     
     .radio-group .form-check:hover {
-        background-color: #e9ecef;
-        border-color: #0d6efd;
+        background-color: var(--sono-gray-200);
+        border-color: var(--sono-blue);
     }
     
     .radio-group .form-check-input {
@@ -210,15 +210,15 @@
     }
     
     .radio-group .form-check-input:checked {
-        background-color: #0d6efd;
-        border-color: #0d6efd;
+        background-color: var(--sono-blue);
+        border-color: var(--sono-blue);
     }
     
     .radio-group .form-check-label {
         cursor: pointer;
         user-select: none;
         margin-bottom: 0;
-        color: #212529;
+        color: var(--sono-gray-900);
         font-weight: 500;
     }
     
@@ -232,55 +232,55 @@
 
     /* Dark mode styles */
     body.dark-mode .card {
-        background-color: #2b3035;
-        color: #e9ecef;
+        background-color: var(--sono-dark-surface);
+        color: var(--sono-gray-200);
     }
 
     body.dark-mode .card-header {
-        background-color: #1a1d20 !important;
-        color: #ffffff;
-        border-bottom-color: #495057 !important;
+        background-color: var(--sono-dark-bg) !important;
+        color: var(--sono-white);
+        border-bottom-color: var(--sono-gray-700) !important;
     }
 
     body.dark-mode .card-header h5 {
-        color: #ffffff;
+        color: var(--sono-white);
     }
 
     body.dark-mode .form-label {
-        color: #e9ecef;
+        color: var(--sono-gray-200);
     }
 
     body.dark-mode .form-control,
     body.dark-mode .form-select {
-        background-color: #1a1d20;
-        border-color: #495057;
-        color: #e9ecef;
+        background-color: var(--sono-dark-bg);
+        border-color: var(--sono-gray-700);
+        color: var(--sono-gray-200);
     }
 
     body.dark-mode .form-control:focus,
     body.dark-mode .form-select:focus {
-        background-color: #1a1d20;
-        border-color: #0d6efd;
-        color: #e9ecef;
+        background-color: var(--sono-dark-bg);
+        border-color: var(--sono-blue);
+        color: var(--sono-gray-200);
     }
 
     body.dark-mode .radio-group .form-check {
-        background-color: #1a1d20;
-        border-color: #495057;
+        background-color: var(--sono-dark-bg);
+        border-color: var(--sono-gray-700);
     }
 
     body.dark-mode .radio-group .form-check:hover {
-        background-color: #2b3035;
-        border-color: #0d6efd;
+        background-color: var(--sono-dark-surface);
+        border-color: var(--sono-blue);
     }
 
     body.dark-mode .radio-group .form-check-label {
-        color: #e9ecef;
+        color: var(--sono-gray-200);
     }
 
     body.dark-mode .form-text,
     body.dark-mode .text-muted {
-        color: #adb5bd !important;
+        color: var(--sono-gray-500) !important;
     }
     .btn {
         transition: all 0.3s ease;

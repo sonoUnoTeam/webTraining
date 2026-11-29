@@ -198,7 +198,7 @@
         {% csrf_token %}
         <div class="form-deploy-image">
             {% if deploy.deploy_image %}
-                <img src="{{ deploy.deploy_image.url }}" alt="{{ deploy.question|default:_('Deploy image') }}" loading="lazy">
+                <img src="{{ deploy.deploy_image.url }}" alt="{{ deploy.image_description|default:_('Image of the question') }}" loading="lazy">
             {% else %}
                 <div class="bg-light border d-inline-block" style="width:600px; height:400px; display:flex; align-items:center; justify-content:center;">
                     <small class="text-muted">{% trans "No image available" %}</small>
@@ -207,7 +207,7 @@
         </div>
         <div class="form-deploy-audio">
             {% if deploy.deploy_sound %}
-                <audio controls>
+                <audio controls aria-label="{% trans 'Question audio' %}">
                     <source src="{{ deploy.deploy_sound.url }}" type="audio/mpeg">
                     {% blocktrans %} Your browser does not support audio playback. {% endblocktrans %}
                 </audio>
