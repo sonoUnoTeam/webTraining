@@ -308,6 +308,11 @@ UNFOLD = {
                     _admin_item(_("Blocks"), "view_agenda", "trainingblock"),
                     _admin_item(_("Questions"), "quiz", "trainingquestion"),
                     _admin_item(_("Option sets"), "checklist", "choiceset"),
+                    _admin_item(
+                        _("Certificate templates"),
+                        "workspace_premium",
+                        "certificatetemplate",
+                    ),
                     {
                         "title": _("Media library"),
                         "icon": "perm_media",

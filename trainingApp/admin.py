@@ -8,7 +8,7 @@ from django.forms import BaseInlineFormSet
 from django.http import HttpResponseRedirect
 from django.template.loader import render_to_string
 from django.urls import path, reverse
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _, ngettext
 from import_export import resources  # Importa resources desde import_export
@@ -22,8 +22,11 @@ from unfold.widgets import UnfoldAdminSelect2MultipleWidget, UnfoldAdminSelectWi
 
 from userApp.models import Trainee
 
-from . import admin_views
+from . import admin_views, rules
 from .models import (
+    CERTIFICATE_BUILTIN_TEXTS,
+    CERTIFICATE_IMAGE_FIELDS,
+    CertificateTemplate,
     Choice,
     ChoiceSet,
     ChoiceSetOption,
@@ -504,6 +507,7 @@ class TraineeTrainingAdmin(ModelAdmin):
         "trainee",
         "training",
         "course",
+        "course_run",
         "attempt_number",
         "result",
         "score_percentage",
@@ -516,7 +520,7 @@ class TraineeTrainingAdmin(ModelAdmin):
         "training__name_training",
         "course__name_course",
     )
-    list_select_related = ("trainee__user", "training", "course")
+    list_select_related = ("trainee__user", "training", "course", "trainee_course")
     raw_id_fields = ("trainee", "training", "course")
 
     def get_queryset(self, request):
@@ -526,6 +530,10 @@ class TraineeTrainingAdmin(ModelAdmin):
             .get_queryset(request)
             .annotate(attempt_number=attempt_number_subquery())
         )
+
+    @admin.display(description=_("Course run"), ordering="trainee_course__run_number")
+    def course_run(self, obj):
+        return obj.trainee_course.run_number
 
     @admin.display(description=_("Attempt no."), ordering="attempt_number")
     def attempt_number(self, obj):
@@ -848,6 +856,7 @@ class CourseAdmin(TranslatedModelAdmin):
                     "final_exam",
                     "required_average_score",
                     "final_exam_passing_score",
+                    "certificate_template",
                 ),
                 "description": _(
                     "Configure the final exam, the minimum average to unlock it and the score to pass it."
@@ -917,18 +926,171 @@ class CourseAdmin(TranslatedModelAdmin):
         ] + super().get_urls()
 
 
+class CertificateTemplateAdmin(TranslatedModelAdmin):
+    """
+    Diseños de certificado con vista previa en PDF (EN/ES). La general (`is_default`) la usan los
+    cursos sin plantilla propia.
+    """
+
+    list_display = (
+        "name",
+        "is_default",
+        "courses_display",
+        "modification_date",
+        "preview_button",
+    )
+    search_fields = ("name",)
+    ordering = ("-is_default", "name")
+    readonly_fields = ("preview_button",)
+    fieldsets = (
+        (None, {"fields": ("name", "is_default", "preview_button")}),
+        (
+            _("Design"),
+            {
+                "fields": ("background", "text_color", "title", "body"),
+                "description": _(
+                    "The text is centered over the background image. Save to update the preview."
+                ),
+            },
+        ),
+        (
+            _("Signatures"),
+            {
+                "fields": (
+                    ("signer_1_name", "signer_1_role"),
+                    "signer_1_image",
+                    ("signer_2_name", "signer_2_role"),
+                    "signer_2_image",
+                ),
+                "description": _("Optional. Up to two signatures at the bottom."),
+            },
+        ),
+    )
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(course_count=Count("courses"))
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        formfield = super().formfield_for_dbfield(db_field, request, **kwargs)
+        if db_field.name in CERTIFICATE_IMAGE_FIELDS:
+            # El mensaje de Django ("imagen corrupta") no dice qué hacer
+            formfield.error_messages["invalid_image"] = _(
+                "The image could not be read. It may be damaged or in a format other than "
+                "PNG, JPG or WebP: open it in an image editor and export it again as PNG."
+            )
+        return formfield
+
+    def get_changeform_initial_data(self, request):
+        # Textos de fábrica en cada idioma (el modelo no tiene default, ver CertificateTemplate)
+        initial = super().get_changeform_initial_data(request)
+        for lang, texts in CERTIFICATE_BUILTIN_TEXTS.items():
+            for field, text in texts.items():
+                initial.setdefault(f"{field}_{lang}", text)
+        return initial
+
+    @admin.display(description=_("Courses"), ordering="course_count")
+    def courses_display(self, obj):
+        return changelist_link(
+            "course", f"certificate_template__id__exact={obj.pk}", obj.course_count
+        )
+
+    @admin.display(description=_("Preview"))
+    def preview_button(self, obj):
+        if not obj or not obj.pk:
+            return _("Save the template to see the preview.")
+        url = reverse("admin:trainingApp_certificatetemplate_preview", args=[obj.pk])
+        # Un botón por idioma: el PDF sale en el idioma en que lo descarga el trainee
+        return format_html_join(
+            " ",
+            "{}",
+            (
+                (
+                    render_to_string(
+                        "unfold/components/button.html",
+                        {
+                            "href": f"{url}?language={lang}",
+                            "variant": "default",
+                            "attrs": {"target": "_blank", "rel": "noopener"},
+                            "children": format_html(
+                                '<span class="material-symbols-outlined">picture_as_pdf</span> {}',
+                                _("Preview PDF (%(language)s)")
+                                % {"language": lang.upper()},
+                            ),
+                        },
+                    ),
+                )
+                for lang in AVAILABLE_LANGUAGES
+            ),
+        )
+
+    def get_urls(self):
+        return [
+            object_page_url(
+                self, "preview", "preview", admin_views.certificate_template_preview
+            )
+        ] + super().get_urls()
+
+
 class TraineeCourseAdmin(ModelAdmin):
+    """
+    Progreso de cada trainee en cada curso, una fila por vuelta. La acción "Restart course" archiva
+    la vuelta activa (con sus intentos) y abre una nueva desde cero.
+    """
+
     list_display = (
         "trainee",
         "course",
+        "run_number",
+        "is_current",
         "state",
         "current_training_index",
         "exam_passed",
         "pub_date",
+        "completion_date",
+        "archived_date",
     )
-    list_filter = ("state", "course", "exam_passed")
+    list_filter = ("is_current", "state", "course", "exam_passed")
     search_fields = ("trainee__user__username", "course__name_course")
     raw_id_fields = ("trainee", "course")
+    list_select_related = ("trainee__user", "course")
+    ordering = ("trainee__user__username", "course__name_course", "-run_number")
+    # La vuelta se maneja solo con la acción: editarla a mano rompería "una sola vuelta activa"
+    readonly_fields = ("run_number", "is_current", "archived_date")
+    actions = ("restart_courses",)
+
+    @admin.action(
+        description=_("Restart course (keeps the previous attempts as history)"),
+        permissions=["change"],
+    )
+    def restart_courses(self, request, queryset):
+        restarted = skipped = 0
+        for trainee_course in queryset:
+            if rules.restart_course(trainee_course):
+                restarted += 1
+            else:
+                skipped += 1
+        if restarted:
+            self.message_user(
+                request,
+                ngettext(
+                    "%(count)d course restarted: the trainee starts a new run from scratch.",
+                    "%(count)d courses restarted: the trainees start a new run from scratch.",
+                    restarted,
+                )
+                % {"count": restarted},
+                messages.SUCCESS,
+            )
+        if skipped:
+            self.message_user(
+                request,
+                ngettext(
+                    "%(count)d row skipped: only the current run of a course with attempts can be restarted.",
+                    "%(count)d rows skipped: only the current run of a course with attempts can be restarted.",
+                    skipped,
+                )
+                % {"count": skipped},
+                messages.WARNING,
+            )
 
 
 class TrainingBlockInline(OrderableInlineMixin, TabularInline):
@@ -1207,3 +1369,4 @@ admin.site.register(TrainingBlockAnswer, TrainingBlockAnswerAdmin)
 admin.site.register(TraineeGroup, TraineeGroupAdmin)
 admin.site.register(Course, CourseAdmin)
 admin.site.register(TraineeCourse, TraineeCourseAdmin)
+admin.site.register(CertificateTemplate, CertificateTemplateAdmin)

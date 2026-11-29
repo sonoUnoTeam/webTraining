@@ -4,19 +4,21 @@ from operator import attrgetter
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import models
-from django.http import Http404, HttpResponseRedirect
+from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import slugify
 from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import ListView
 
 from userApp.models import Trainee
 
-from . import rules
+from . import certificates, rules
 from .forms import CommentForm, QuestionForm
 from .models import (
+    CertificateTemplate,
     Choice,
     Comment,
     Course,
@@ -60,7 +62,7 @@ class CourseList(ListView):
         for course in context["course_list"]:
             try:
                 trainee_course = TraineeCourse.objects.get(
-                    trainee=trainee, course=course
+                    trainee=trainee, course=course, is_current=True
                 )
                 context["course_progress"][course.id] = {
                     "state": trainee_course.state,
@@ -85,7 +87,8 @@ class CourseList(ListView):
                 if total_trainings > 0:
                     completed_trainings = (
                         TraineeTraining.objects.filter(
-                            trainee=trainee, training__coursetraining__course=course
+                            trainee_course=trainee_course,
+                            training__coursetraining__course=course,
                         )
                         .exclude(state=TraineeTraining.StateTraineeTraining.IN_PROGRESS)
                         .values("training")
@@ -103,7 +106,8 @@ class CourseList(ListView):
                 # Última actividad
                 last_training = (
                     TraineeTraining.objects.filter(
-                        trainee=trainee, training__coursetraining__course=course
+                        trainee_course=trainee_course,
+                        training__coursetraining__course=course,
                     )
                     .order_by("-pub_date")
                     .first()
@@ -182,16 +186,7 @@ class CourseDetailView(ListView):
             if not rules.visible_courses(trainee).filter(pk=course.pk).exists():
                 messages.error(request, _("You do not have access to this course."))
                 return redirect("trainingApp:course_list")
-            TraineeCourse.objects.get_or_create(
-                trainee=trainee,
-                course=course,
-                defaults={
-                    "state": TraineeCourse.StateTraineeCourse.Not_Started,
-                    "current_training_index": 0,
-                    "exam_passed": False,
-                    "pub_date": timezone.now(),
-                },
-            )
+            rules.current_trainee_course(trainee, course)
         except Trainee.DoesNotExist:
             messages.error(request, _("You need to be a trainee to access this page."))
             return redirect("home")
@@ -224,9 +219,15 @@ class CourseDetailView(ListView):
 
         user = self.request.user
         trainee = Trainee.objects.get(user_id=user.id)
-        trainee_course = TraineeCourse.objects.get(trainee=trainee, course=course)
-        # Variable: trainee_course - Relación trainee-curso (estado general, índice actual)
+        trainee_course = rules.current_trainee_course(trainee, course)
+        # Variable: trainee_course - Vuelta activa del trainee en el curso (estado general, n.º de vuelta)
         context["trainee_course"] = trainee_course
+        # Variable: can_download_certificate - Aprobó el examen final de la vuelta activa
+        context["can_download_certificate"] = (
+            certificates.certificate_trainee_course(trainee, course) is not None
+        )
+        # Los intentos de abajo (rules.attempts / finished_attempts) son de la vuelta activa:
+        # las vueltas anteriores, archivadas al reiniciar el curso, no cuentan
 
         # ============================================
         # PROCESAMIENTO DE TRAININGS SECUENCIALES
@@ -247,31 +248,20 @@ class CourseDetailView(ListView):
                 # Atributo: ct.enabled - Los siguientes se habilitan si el anterior tiene al menos un intento
                 # Esto permite avanzar incluso si se desaprobó el training anterior
                 previous_ct = context["course_trainings"][idx - 1]
-                ct.enabled = (
-                    TraineeTraining.objects.filter(
-                        trainee=trainee, training=previous_ct.training, course=course
-                    )
-                    .exclude(state=TraineeTraining.StateTraineeTraining.IN_PROGRESS)
-                    .exists()
-                )
+                ct.enabled = rules.finished_attempts(
+                    trainee, course, previous_ct.training
+                ).exists()
 
             # Atributo: ct.completed - Indica si tiene al menos un intento completado (usado en lógica)
             # NOTA: Este atributo NO debe usarse para determinar si aprobó, usar best_attempt.state
-            ct.completed = (
-                TraineeTraining.objects.filter(
-                    trainee=trainee, training=ct.training, course=course
-                )
-                .exclude(state=TraineeTraining.StateTraineeTraining.IN_PROGRESS)
-                .exists()
-            )
+            ct.completed = rules.finished_attempts(
+                trainee, course, ct.training
+            ).exists()
 
             # Atributo: ct.best_attempt - El intento con mayor puntaje (para mostrar mejor resultado)
             # Atributo: ct.best_score - Porcentaje del mejor intento
             best_attempt = (
-                TraineeTraining.objects.filter(
-                    trainee=trainee, training=ct.training, course=course
-                )
-                .exclude(state=TraineeTraining.StateTraineeTraining.IN_PROGRESS)
+                rules.finished_attempts(trainee, course, ct.training)
                 .order_by("-score_percentage")
                 .first()
             )
@@ -282,10 +272,7 @@ class CourseDetailView(ListView):
             # Atributo: ct.last_attempt - El intento más reciente (para comparar evolución)
             # Atributo: ct.last_score - Porcentaje del último intento
             last_attempt = (
-                TraineeTraining.objects.filter(
-                    trainee=trainee, training=ct.training, course=course
-                )
-                .exclude(state=TraineeTraining.StateTraineeTraining.IN_PROGRESS)
+                rules.finished_attempts(trainee, course, ct.training)
                 .order_by("-pub_date")
                 .first()
             )
@@ -294,13 +281,9 @@ class CourseDetailView(ListView):
             ct.last_attempt = last_attempt
 
             # Atributo: ct.completed_attempts - Número de intentos finalizados (para validar límites)
-            ct.completed_attempts = (
-                TraineeTraining.objects.filter(
-                    trainee=trainee, training=ct.training, course=course
-                )
-                .exclude(state=TraineeTraining.StateTraineeTraining.IN_PROGRESS)
-                .count()
-            )
+            ct.completed_attempts = rules.finished_attempts(
+                trainee, course, ct.training
+            ).count()
 
             # ============================================
             # VALIDACIÓN DE BLOQUEOS Y REINTENTOS
@@ -314,15 +297,15 @@ class CourseDetailView(ListView):
             # Verificar si el examen final ha sido iniciado (bloquea todos los trainings)
             has_final_exam_attempt = False
             if course.final_exam:
-                has_final_exam_attempt = TraineeTraining.objects.filter(
-                    trainee=trainee, training=course.final_exam, course=course
+                has_final_exam_attempt = rules.attempts(
+                    trainee, course, course.final_exam
                 ).exists()
 
             if idx < len(context["course_trainings"]) - 1:
                 next_ct = context["course_trainings"][idx + 1]
                 # Verificar si ya hay intentos del siguiente training (bloquea el actual)
-                has_next_attempts = TraineeTraining.objects.filter(
-                    trainee=trainee, training=next_ct.training, course=course
+                has_next_attempts = rules.attempts(
+                    trainee, course, next_ct.training
                 ).exists()  # Cualquier intento (incluido in_progress) bloquea el anterior
 
                 # Bloquear si avanzó al siguiente O si inició el examen final
@@ -336,13 +319,9 @@ class CourseDetailView(ListView):
                 # Verificar si el training anterior tiene reintentos disponibles (para advertencia)
                 if idx > 0:
                     prev_ct = context["course_trainings"][idx - 1]
-                    prev_completed = (
-                        TraineeTraining.objects.filter(
-                            trainee=trainee, training=prev_ct.training, course=course
-                        )
-                        .exclude(state=TraineeTraining.StateTraineeTraining.IN_PROGRESS)
-                        .count()
-                    )
+                    prev_completed = rules.finished_attempts(
+                        trainee, course, prev_ct.training
+                    ).count()
                     ct.previous_has_retries = (
                         prev_completed < prev_ct.training.attempts_allowed
                         and prev_completed > 0
@@ -358,13 +337,9 @@ class CourseDetailView(ListView):
                 # Verificar si el training anterior tiene reintentos disponibles
                 if idx > 0:
                     prev_ct = context["course_trainings"][idx - 1]
-                    prev_completed = (
-                        TraineeTraining.objects.filter(
-                            trainee=trainee, training=prev_ct.training, course=course
-                        )
-                        .exclude(state=TraineeTraining.StateTraineeTraining.IN_PROGRESS)
-                        .count()
-                    )
+                    prev_completed = rules.finished_attempts(
+                        trainee, course, prev_ct.training
+                    ).count()
                     ct.previous_has_retries = (
                         prev_completed < prev_ct.training.attempts_allowed
                         and prev_completed > 0
@@ -381,13 +356,9 @@ class CourseDetailView(ListView):
         num_trainee_trainings = {}
         training_attempts_info = {}
         for ct in context["course_trainings"]:
-            completed_count = (
-                TraineeTraining.objects.filter(
-                    trainee=trainee, training=ct.training, course=course
-                )
-                .exclude(state=TraineeTraining.StateTraineeTraining.IN_PROGRESS)
-                .count()
-            )
+            completed_count = rules.finished_attempts(
+                trainee, course, ct.training
+            ).count()
             # Guardar cuenta de intentos por ID de training
             num_trainee_trainings[ct.training.id] = completed_count
 
@@ -404,29 +375,30 @@ class CourseDetailView(ListView):
         # ============================================
         if course.final_exam:
             # Contar intentos del examen final
-            exam_completed = (
-                TraineeTraining.objects.filter(
-                    trainee=trainee, training=course.final_exam, course=course
-                )
-                .exclude(state=TraineeTraining.StateTraineeTraining.IN_PROGRESS)
-                .count()
-            )
+            exam_completed = rules.finished_attempts(
+                trainee, course, course.final_exam
+            ).count()
             num_trainee_trainings[course.final_exam.id] = exam_completed
 
             # Variable: final_exam_attempt - Mejor intento del examen final (None si no lo ha intentado)
             final_exam_attempt = (
-                TraineeTraining.objects.filter(
-                    trainee=trainee,
-                    training=course.final_exam,
-                    course=course,
-                    is_final_exam_attempt=True,
-                )
-                .exclude(state=TraineeTraining.StateTraineeTraining.IN_PROGRESS)
+                rules.finished_attempts(trainee, course, course.final_exam)
+                .filter(is_final_exam_attempt=True)
                 .order_by("-score_percentage")
                 .first()
             )
 
             context["final_exam_attempt"] = final_exam_attempt
+
+            # Variable: final_exam_exhausted - Usó todos los intentos del examen sin aprobarlo y no tiene
+            # uno en curso: mismo criterio que el límite de `rules.check_can_attempt`
+            context["final_exam_exhausted"] = (
+                not (final_exam_attempt and final_exam_attempt.state == "passed")
+                and exam_completed >= course.final_exam.attempts_allowed
+                and not rules.attempts(trainee, course, course.final_exam)
+                .filter(state=TraineeTraining.StateTraineeTraining.IN_PROGRESS)
+                .exists()
+            )
 
         context["num_trainee_trainings"] = num_trainee_trainings
         context["training_attempts_info"] = training_attempts_info
@@ -448,11 +420,7 @@ class CourseDetailView(ListView):
         # Variable: meets_average_requirement - True si el promedio cumple el mínimo requerido
         # Variable: can_take_final_exam - True si cumple ambos requisitos anteriores
         all_trainings_attempted = all(
-            TraineeTraining.objects.filter(
-                trainee=trainee, training=ct.training, course=course
-            )
-            .exclude(state=TraineeTraining.StateTraineeTraining.IN_PROGRESS)
-            .exists()
+            rules.finished_attempts(trainee, course, ct.training).exists()
             for ct in context["course_trainings"]
         )
 
@@ -677,7 +645,9 @@ class DeployDetailView(View):
         # Un índice desfasado (sesión vieja, preguntas borradas) vuelve al inicio del bloque
         if not 0 <= index < len(self.deploys):
             index = 0
-        return index
+        # Nunca más allá de la primera sin responder: un índice que quedó de un intento anterior
+        # (p. ej. si un admin reinició el curso a mitad de un bloque) no debe saltear preguntas
+        return min(index, self.furthest_index(self.answered_deploy_ids()))
 
     def answered_deploy_ids(self):
         """IDs de las preguntas ya respondidas en el TrainingBlockAnswer en progreso."""
@@ -937,12 +907,22 @@ class ReviewListTT(ListView):
         else:
             queryset = queryset.filter(is_final_exam_attempt=False)
 
-        for i, trainee_training in enumerate(queryset, start=1):
-            trainee_training.item_number = i
+        # Incluye las vueltas anteriores del curso (reinicios) para que el trainee pueda revisarlas;
+        # los intentos se numeran dentro de cada vuelta, como los cuentan las reglas
+        queryset = queryset.select_related("trainee_course").order_by(
+            "trainee_course__run_number", "pub_date", "id"
+        )
+        numbers = {}
+        for trainee_training in queryset:
+            run = trainee_training.trainee_course.run_number
+            numbers[run] = numbers.get(run, 0) + 1
+            trainee_training.run_number = run
+            trainee_training.item_number = numbers[run]
+        self.show_runs = len(numbers) > 1
 
-        queryset = sorted(queryset, key=attrgetter("item_number"), reverse=True)
-
-        return queryset
+        return sorted(
+            queryset, key=attrgetter("run_number", "item_number"), reverse=True
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -958,6 +938,7 @@ class ReviewListTT(ListView):
 
         # Determinar si este training es el examen final del curso
         context["is_final_exam"] = course.final_exam_id == training_id
+        context["show_runs"] = getattr(self, "show_runs", False)
 
         return context
 
@@ -1105,6 +1086,35 @@ class CommentView(LoginRequiredMixin, View):
             return HttpResponseRedirect(
                 reverse("trainingApp:course_detail", args=[course_id])
             )
+
+
+class CertificateDownloadView(LoginRequiredMixin, View):
+    """PDF del certificado de la vuelta activa del curso, si el trainee aprobó el examen final."""
+
+    def get(self, request, course_id):
+        trainee = get_trainee(request)
+        if trainee is None:
+            return redirect("home")
+        course = get_object_or_404(Course, id=course_id)
+        if not rules.can_view_course(trainee, course):
+            raise Http404("Course not available")
+
+        trainee_course = certificates.certificate_trainee_course(trainee, course)
+        if trainee_course is None:
+            messages.error(
+                request, _("The certificate is available after passing the course.")
+            )
+            return redirect("trainingApp:course_detail", course_id=course.id)
+
+        certificate = certificates.issue_certificate(trainee_course)
+        # La plantilla con la que se emitió; si la borraron, la del curso, la general o la incorporada
+        template = certificate.template or CertificateTemplate.for_course(course)
+        pdf = certificates.certificate_pdf(certificate, template)
+
+        response = HttpResponse(pdf, content_type="application/pdf")
+        filename = f"certificate-{slugify(course.name_course) or course.id}.pdf"
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response
 
 
 def tutorial(request):

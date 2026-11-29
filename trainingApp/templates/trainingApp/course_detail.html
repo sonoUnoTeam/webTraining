@@ -786,6 +786,42 @@
         <h1 class="page-title mb-2">{{ course.name_course }}</h1>
         <p class="course-description">{{ course.description }}</p>
     </div>
+    <!-- Estado final del curso y n.º de vuelta (los reinicios los hace un admin) -->
+    {% if trainee_course.state == "Completed" %}
+        <div class="alert alert-success d-flex align-items-start gap-2 mt-3" role="status">
+            <i class="bi bi-trophy-fill fs-5"></i>
+            <div>
+                <strong>{% trans "You have completed this course." %}</strong>
+                {% if trainee_course.completion_date %}
+                    {% blocktrans with date=trainee_course.completion_date|date:"SHORT_DATE_FORMAT" %}Completed on {{ date }}.{% endblocktrans %}
+                {% endif %}
+                <br><small>{% trans "You can still review your attempts. If you want to take the course again, contact the SonoUno team: they can restart it for you." %}</small>
+                {% if can_download_certificate %}
+                    <div class="mt-2">
+                        <a href="{% url 'trainingApp:certificate_download' course.id %}" class="btn btn-success btn-sm">
+                            <i class="bi bi-file-earmark-pdf-fill"></i> {% trans "Download certificate" %}
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% elif trainee_course.state == "Failed" %}
+        <div class="alert alert-warning d-flex align-items-start gap-2 mt-3" role="status">
+            <i class="bi bi-exclamation-circle-fill fs-5"></i>
+            <div>
+                <strong>{% trans "You did not pass the final exam and have no attempts left." %}</strong>
+                <br><small>{% trans "You can still review your attempts. If you want to take the course again, contact the SonoUno team: they can restart it for you." %}</small>
+            </div>
+        </div>
+    {% endif %}
+    {% if trainee_course.run_number > 1 %}
+        <div class="alert alert-info d-flex align-items-start gap-2 mt-3" role="status">
+            <i class="bi bi-arrow-repeat fs-5"></i>
+            <div>
+                {% blocktrans with run=trainee_course.run_number %}This is your course run {{ run }}. Your previous results are kept, but only this run counts for your progress.{% endblocktrans %}
+            </div>
+        </div>
+    {% endif %}
     <!-- ============================================ -->
     <!-- TARJETA: Guía rápida e instrucciones -->
     <!-- ============================================ -->
@@ -1046,7 +1082,7 @@
                 </thead>
                 <tbody>
                     <!-- Fila del examen final: solo una fila con toda la información -->
-                    <tr class="{% if final_exam_attempt and final_exam_attempt.state == 'passed' %}row-passed{% elif all_completed %}row-available{% else %}row-locked{% endif %}">
+                    <tr class="{% if final_exam_attempt and final_exam_attempt.state == 'passed' %}row-passed{% elif final_exam_exhausted %}row-locked{% elif can_take_final_exam %}row-available{% else %}row-locked{% endif %}">
                         <td class="training-name-cell">
                             <strong>{{ course.final_exam.name_training }}</strong>
                             <br><small class="text-muted">{% trans "Passing Score" %}: {{ course.final_exam_passing_score }}%</small>
@@ -1087,15 +1123,21 @@
                                 -
                             {% endif %}
                         </td>
-                        <!-- Estado del examen: Passed, Available o Locked -->
+                        {# Estado del examen: aprobado, intentos agotados, disponible o bloqueado (mismas condiciones que la columna de acciones) #}
                         <td>
                             {% if final_exam_attempt and final_exam_attempt.state == 'passed' %}
                                 <span class="badge-passed"><i class="bi bi-check-circle-fill"></i> {% trans "Passed" %}</span>
-                            {% elif all_completed %}
+                            {% elif final_exam_exhausted %}
+                                <span class="badge-locked-attempts" title="{% trans 'Locked because all attempts have been used' %}"><i class="bi bi-ban"></i> {% trans "Attempts Exhausted" %}</span>
+                            {% elif can_take_final_exam %}
                                 <span class="badge-available"><i class="bi bi-play-circle-fill"></i> {% trans "Available" %}</span>
                             {% else %}
                                 <span class="badge-locked"><i class="bi bi-lock-fill"></i> {% trans "Locked" %}</span>
-                                <br><small class="text-muted">{% trans "Complete all trainings first" %}</small>
+                                {% if all_completed %}
+                                    <br><small class="text-muted">{% trans "Insufficient Average Score" %}</small>
+                                {% else %}
+                                    <br><small class="text-muted">{% trans "Complete all trainings first" %}</small>
+                                {% endif %}
                             {% endif %}
                         </td>
                         <!-- Acciones disponibles para el examen final -->
@@ -1105,8 +1147,23 @@
                                 <a href="{% url 'trainingApp:review_list_tt' course.id course.final_exam.id %}" class="btn-review">
                                     <i class="bi bi-file-text"></i> {% trans "View Results" %}
                                 </a>
-                                <span class="ms-2" style="color: #28a745; font-weight: 600;"><i class="bi bi-trophy-fill"></i> {% trans "Exam Passed!" %}</span>
-                            
+                                {# Certificado de la vuelta aprobada, si el curso tiene plantilla #}
+                                {% if can_download_certificate %}
+                                    <div class="mt-2">
+                                        <a href="{% url 'trainingApp:certificate_download' course.id %}" class="btn btn-success btn-sm text-nowrap">
+                                            <i class="bi bi-file-earmark-pdf-fill"></i> {% trans "Download certificate" %}
+                                        </a>
+                                    </div>
+                                {% endif %}
+                                {# Debajo del botón y sin cortes: al lado no entra en el ancho de la columna #}
+                                <span class="d-block mt-2 text-nowrap" style="color: #28a745; font-weight: 600;"><i class="bi bi-trophy-fill"></i> {% trans "Exam Passed!" %}</span>
+
+                            {# Intentos agotados sin aprobar: solo revisar (rehacerlo requiere que un admin reinicie el curso) #}
+                            {% elif final_exam_exhausted %}
+                                <a href="{% url 'trainingApp:review_list_tt' course.id course.final_exam.id %}" class="btn-review">
+                                    <i class="bi bi-file-text"></i> {% trans "View Results" %}
+                                </a>
+
                             {# Examen disponible: todos los trainings completados y promedio suficiente #}
                             {% elif can_take_final_exam %}
                                 <a href="javascript:void(0);" onclick="confirmStartTraining('{% url 'trainingApp:block_deploy_list' course.id course.final_exam.id %}', {{ has_trainings_with_retries|yesno:'true,false' }}, '{{ course.final_exam.name_training|escapejs }}', true)" class="btn-start-training">

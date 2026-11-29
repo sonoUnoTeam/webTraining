@@ -3758,3 +3758,182 @@ msgstr "Descargar"
 msgid "Dates start with the last month. Clear them to export the whole history."
 msgstr "Las fechas arrancan con el último mes. Vacialas para exportar todo el historial."
 
+
+msgid "course run"
+msgstr "vuelta del curso"
+
+msgid "current run"
+msgstr "vuelta activa"
+
+msgid "Only the current run counts for the trainee's progress."
+msgstr "Solo la vuelta activa cuenta para el progreso del trainee."
+
+msgid "restarted on"
+msgstr "reiniciado el"
+
+msgid "Course run"
+msgstr "Vuelta del curso"
+
+#, python-format
+msgid "Course run %(run)s"
+msgstr "Vuelta %(run)s del curso"
+
+msgid "Restart course (keeps the previous attempts as history)"
+msgstr "Reiniciar curso (los intentos anteriores quedan como historial)"
+
+#, python-format
+msgid "%(count)d course restarted: the trainee starts a new run from scratch."
+msgid_plural "%(count)d courses restarted: the trainees start a new run from scratch."
+msgstr[0] "%(count)d curso reiniciado: el trainee empieza una vuelta nueva desde cero."
+msgstr[1] "%(count)d cursos reiniciados: los trainees empiezan una vuelta nueva desde cero."
+
+#, python-format
+msgid "%(count)d row skipped: only the current run of a course with attempts can be restarted."
+msgid_plural "%(count)d rows skipped: only the current run of a course with attempts can be restarted."
+msgstr[0] "%(count)d fila omitida: solo se puede reiniciar la vuelta activa de un curso con intentos."
+msgstr[1] "%(count)d filas omitidas: solo se puede reiniciar la vuelta activa de un curso con intentos."
+
+msgid "You have completed this course."
+msgstr "Completaste este curso."
+
+#, python-format
+msgid "Completed on %(date)s."
+msgstr "Completado el %(date)s."
+
+msgid "You can still review your attempts. If you want to take the course again, contact the SonoUno team: they can restart it for you."
+msgstr "Podés seguir revisando tus intentos. Si querés volver a hacer el curso, contactá al equipo de SonoUno: pueden reiniciártelo."
+
+msgid "You did not pass the final exam and have no attempts left."
+msgstr "No aprobaste el examen final y no te quedan intentos."
+
+#, python-format
+msgid "This is your course run %(run)s. Your previous results are kept, but only this run counts for your progress."
+msgstr "Esta es tu vuelta %(run)s del curso. Tus resultados anteriores se conservan, pero solo esta vuelta cuenta para tu progreso."
+
+#, python-format
+msgid "Unknown variables: %(unknown)s. You can use: %(allowed)s."
+msgstr "Variables desconocidas: %(unknown)s. Podés usar: %(allowed)s."
+
+msgid "background image"
+msgstr "imagen de fondo"
+
+msgid ""
+"A4 landscape PNG, JPG or WebP (3508 × 2480 px recommended) with logos and "
+"borders. Leave the center free for the text. Without an image a simple "
+"border is drawn."
+msgstr ""
+"PNG, JPG o WebP A4 apaisado (se recomienda 3508 × 2480 px) con logos y "
+"bordes. Dejá libre el centro para el texto. Sin imagen se dibuja un borde "
+"simple."
+
+msgid "title"
+msgstr "título"
+
+msgid "Variables: {name} (trainee), {course}, {date} (completion date)."
+msgstr "Variables: {name} (trainee), {course}, {date} (fecha de aprobación)."
+
+msgid "text color"
+msgstr "color del texto"
+
+msgid "Use a hex color like #1f2937."
+msgstr "Usá un color hexadecimal como #1f2937."
+
+msgid "signer 1: name"
+msgstr "firma 1: nombre"
+
+msgid "signer 1: role"
+msgstr "firma 1: cargo"
+
+msgid "signer 1: signature"
+msgstr "firma 1: imagen de la firma"
+
+msgid "PNG or WebP with a transparent background looks best."
+msgstr "Un PNG o WebP con fondo transparente queda mejor."
+
+msgid "signer 2: name"
+msgstr "firma 2: nombre"
+
+msgid "signer 2: role"
+msgstr "firma 2: cargo"
+
+msgid "signer 2: signature"
+msgstr "firma 2: imagen de la firma"
+
+msgid "certificate template"
+msgstr "plantilla de certificado"
+
+msgid "certificate templates"
+msgstr "plantillas de certificado"
+
+msgid "issued on"
+msgstr "emitido el"
+
+msgid "certificate"
+msgstr "certificado"
+
+msgid "certificates"
+msgstr "certificados"
+
+msgid "Sample course"
+msgstr "Curso de ejemplo"
+
+msgid "The certificate is available after passing the course."
+msgstr "El certificado está disponible después de aprobar el curso."
+
+msgid "Design"
+msgstr "Diseño"
+
+msgid ""
+"The text is centered over the background image. Save to update the preview."
+msgstr ""
+"El texto se centra sobre la imagen de fondo. Guardá para actualizar la vista "
+"previa."
+
+msgid "Signatures"
+msgstr "Firmas"
+
+msgid "Optional. Up to two signatures at the bottom."
+msgstr "Opcional. Hasta dos firmas al pie."
+
+msgid "Save the template to see the preview."
+msgstr "Guardá la plantilla para ver la vista previa."
+
+msgid "Certificate templates"
+msgstr "Plantillas de certificado"
+
+msgid "Download certificate"
+msgstr "Descargar certificado"
+
+msgid "general template"
+msgstr "plantilla general"
+
+msgid ""
+"Used by the courses that have no template of their own. Only one template can"
+" be the general one."
+msgstr ""
+"La usan los cursos que no tienen una plantilla propia. Solo una plantilla "
+"puede ser la general."
+
+msgid ""
+"Optional. Trainees who pass the final exam download a certificate with this "
+"template; without one, the general template is used."
+msgstr ""
+"Opcional. Los trainees que aprueban el examen final descargan un certificado "
+"con esta plantilla; si no hay, se usa la plantilla general."
+
+msgid "Preview PDF (%(language)s)"
+msgstr "Vista previa PDF (%(language)s)"
+
+msgid ""
+"The image could not be read. It may be damaged or in a format other than "
+"PNG, JPG or WebP: open it in an image editor and export it again as PNG."
+msgstr ""
+"No se pudo leer la imagen. Puede estar dañada o en un formato distinto de "
+"PNG, JPG o WebP: abrila en un editor de imágenes y exportala de nuevo como "
+"PNG."
+
+msgid "certificate code"
+msgstr "código del certificado"
+
+msgid "Certificate code: %(code)s"
+msgstr "Código del certificado: %(code)s"
