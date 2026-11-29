@@ -54,5 +54,10 @@ urlpatterns = [
         login_required(views.CommentView.as_view()),
         name="comment",
     ),
+    path(
+        "certificate/<int:course_id>/",
+        views.CertificateDownloadView.as_view(),
+        name="certificate_download",
+    ),
     path("tutorial/", views.tutorial, name="tutorial"),
 ]

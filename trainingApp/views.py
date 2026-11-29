@@ -4,19 +4,21 @@ from operator import attrgetter
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import models
-from django.http import Http404, HttpResponseRedirect
+from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import slugify
 from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import ListView
 
 from userApp.models import Trainee
 
-from . import rules
+from . import certificates, rules
 from .forms import CommentForm, QuestionForm
 from .models import (
+    CertificateTemplate,
     Choice,
     Comment,
     Course,
@@ -220,6 +222,10 @@ class CourseDetailView(ListView):
         trainee_course = rules.current_trainee_course(trainee, course)
         # Variable: trainee_course - Vuelta activa del trainee en el curso (estado general, n.º de vuelta)
         context["trainee_course"] = trainee_course
+        # Variable: can_download_certificate - Aprobó el examen final de la vuelta activa
+        context["can_download_certificate"] = (
+            certificates.certificate_trainee_course(trainee, course) is not None
+        )
         # Los intentos de abajo (rules.attempts / finished_attempts) son de la vuelta activa:
         # las vueltas anteriores, archivadas al reiniciar el curso, no cuentan
 
@@ -1080,6 +1086,35 @@ class CommentView(LoginRequiredMixin, View):
             return HttpResponseRedirect(
                 reverse("trainingApp:course_detail", args=[course_id])
             )
+
+
+class CertificateDownloadView(LoginRequiredMixin, View):
+    """PDF del certificado de la vuelta activa del curso, si el trainee aprobó el examen final."""
+
+    def get(self, request, course_id):
+        trainee = get_trainee(request)
+        if trainee is None:
+            return redirect("home")
+        course = get_object_or_404(Course, id=course_id)
+        if not rules.can_view_course(trainee, course):
+            raise Http404("Course not available")
+
+        trainee_course = certificates.certificate_trainee_course(trainee, course)
+        if trainee_course is None:
+            messages.error(
+                request, _("The certificate is available after passing the course.")
+            )
+            return redirect("trainingApp:course_detail", course_id=course.id)
+
+        certificate = certificates.issue_certificate(trainee_course)
+        # La plantilla con la que se emitió; si la borraron, la del curso, la general o la incorporada
+        template = certificate.template or CertificateTemplate.for_course(course)
+        pdf = certificates.certificate_pdf(certificate, template)
+
+        response = HttpResponse(pdf, content_type="application/pdf")
+        filename = f"certificate-{slugify(course.name_course) or course.id}.pdf"
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response
 
 
 def tutorial(request):

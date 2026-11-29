@@ -796,6 +796,13 @@
                     {% blocktrans with date=trainee_course.completion_date|date:"SHORT_DATE_FORMAT" %}Completed on {{ date }}.{% endblocktrans %}
                 {% endif %}
                 <br><small>{% trans "You can still review your attempts. If you want to take the course again, contact the SonoUno team: they can restart it for you." %}</small>
+                {% if can_download_certificate %}
+                    <div class="mt-2">
+                        <a href="{% url 'trainingApp:certificate_download' course.id %}" class="btn btn-success btn-sm">
+                            <i class="bi bi-file-earmark-pdf-fill"></i> {% trans "Download certificate" %}
+                        </a>
+                    </div>
+                {% endif %}
             </div>
         </div>
     {% elif trainee_course.state == "Failed" %}
@@ -1140,6 +1147,14 @@
                                 <a href="{% url 'trainingApp:review_list_tt' course.id course.final_exam.id %}" class="btn-review">
                                     <i class="bi bi-file-text"></i> {% trans "View Results" %}
                                 </a>
+                                {# Certificado de la vuelta aprobada, si el curso tiene plantilla #}
+                                {% if can_download_certificate %}
+                                    <div class="mt-2">
+                                        <a href="{% url 'trainingApp:certificate_download' course.id %}" class="btn btn-success btn-sm text-nowrap">
+                                            <i class="bi bi-file-earmark-pdf-fill"></i> {% trans "Download certificate" %}
+                                        </a>
+                                    </div>
+                                {% endif %}
                                 {# Debajo del botón y sin cortes: al lado no entra en el ancho de la columna #}
                                 <span class="d-block mt-2 text-nowrap" style="color: #28a745; font-weight: 600;"><i class="bi bi-trophy-fill"></i> {% trans "Exam Passed!" %}</span>
 

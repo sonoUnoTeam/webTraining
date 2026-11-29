@@ -19,16 +19,18 @@ from django.core.paginator import Paginator
 from django.core.validators import FileExtensionValidator, validate_image_file_extension
 from django.db import transaction
 from django.db.models import Count
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
 from django.template.response import TemplateResponse
 from django.urls import reverse
+from django.utils import translation
 from django.utils.html import format_html
 from django.utils.translation import gettext as _, gettext_lazy
 from modeltranslation.settings import AVAILABLE_LANGUAGES
 from unfold.widgets import UnfoldAdminSelectWidget, UnfoldAdminTextInputWidget
 
-from . import content_checks, rules
+from . import certificates, content_checks, rules
 from .media_audit import question_references
 from .media_storage import (
     MEDIA_KINDS,
@@ -39,6 +41,7 @@ from .media_storage import (
     readable_name,
 )
 from .models import (
+    CertificateTemplate,
     ChoiceSet,
     Course,
     CourseTraining,
@@ -522,3 +525,26 @@ def training_preview(request, training_id, model_admin):
         show_correct=request.GET.get("show_correct") == "1",
     )
     return TemplateResponse(request, "admin/trainingApp/training/preview.html", context)
+
+
+# --- Vista previa de una plantilla de certificado ---
+
+
+def certificate_template_preview(request, template_id, model_admin):
+    """
+    PDF de la plantilla con datos de ejemplo, para ajustar el diseño antes de usarla. `?language=`
+    elige el idioma de los textos (por defecto, el del admin).
+    """
+    template = get_object_or_404(CertificateTemplate, pk=template_id)
+    if not model_admin.has_view_permission(request, template):
+        raise PermissionDenied
+    language = request.GET.get("language")
+    if language not in AVAILABLE_LANGUAGES:
+        language = translation.get_language()
+    with translation.override(language):
+        pdf = certificates.build_pdf(
+            template, certificates.sample_values(), code="ABCD-EFGH-JKMN"
+        )
+    response = HttpResponse(pdf, content_type="application/pdf")
+    response["Content-Disposition"] = 'inline; filename="certificate-preview.pdf"'
+    return response

@@ -8,7 +8,7 @@ from django.forms import BaseInlineFormSet
 from django.http import HttpResponseRedirect
 from django.template.loader import render_to_string
 from django.urls import path, reverse
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _, ngettext
 from import_export import resources  # Importa resources desde import_export
@@ -24,6 +24,9 @@ from userApp.models import Trainee
 
 from . import admin_views, rules
 from .models import (
+    CERTIFICATE_BUILTIN_TEXTS,
+    CERTIFICATE_IMAGE_FIELDS,
+    CertificateTemplate,
     Choice,
     ChoiceSet,
     ChoiceSetOption,
@@ -853,6 +856,7 @@ class CourseAdmin(TranslatedModelAdmin):
                     "final_exam",
                     "required_average_score",
                     "final_exam_passing_score",
+                    "certificate_template",
                 ),
                 "description": _(
                     "Configure the final exam, the minimum average to unlock it and the score to pass it."
@@ -918,6 +922,111 @@ class CourseAdmin(TranslatedModelAdmin):
         return [
             object_page_url(
                 self, "structure", "structure", admin_views.course_structure
+            )
+        ] + super().get_urls()
+
+
+class CertificateTemplateAdmin(TranslatedModelAdmin):
+    """
+    Diseños de certificado con vista previa en PDF (EN/ES). La general (`is_default`) la usan los
+    cursos sin plantilla propia.
+    """
+
+    list_display = (
+        "name",
+        "is_default",
+        "courses_display",
+        "modification_date",
+        "preview_button",
+    )
+    search_fields = ("name",)
+    ordering = ("-is_default", "name")
+    readonly_fields = ("preview_button",)
+    fieldsets = (
+        (None, {"fields": ("name", "is_default", "preview_button")}),
+        (
+            _("Design"),
+            {
+                "fields": ("background", "text_color", "title", "body"),
+                "description": _(
+                    "The text is centered over the background image. Save to update the preview."
+                ),
+            },
+        ),
+        (
+            _("Signatures"),
+            {
+                "fields": (
+                    ("signer_1_name", "signer_1_role"),
+                    "signer_1_image",
+                    ("signer_2_name", "signer_2_role"),
+                    "signer_2_image",
+                ),
+                "description": _("Optional. Up to two signatures at the bottom."),
+            },
+        ),
+    )
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(course_count=Count("courses"))
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        formfield = super().formfield_for_dbfield(db_field, request, **kwargs)
+        if db_field.name in CERTIFICATE_IMAGE_FIELDS:
+            # El mensaje de Django ("imagen corrupta") no dice qué hacer
+            formfield.error_messages["invalid_image"] = _(
+                "The image could not be read. It may be damaged or in a format other than "
+                "PNG, JPG or WebP: open it in an image editor and export it again as PNG."
+            )
+        return formfield
+
+    def get_changeform_initial_data(self, request):
+        # Textos de fábrica en cada idioma (el modelo no tiene default, ver CertificateTemplate)
+        initial = super().get_changeform_initial_data(request)
+        for lang, texts in CERTIFICATE_BUILTIN_TEXTS.items():
+            for field, text in texts.items():
+                initial.setdefault(f"{field}_{lang}", text)
+        return initial
+
+    @admin.display(description=_("Courses"), ordering="course_count")
+    def courses_display(self, obj):
+        return changelist_link(
+            "course", f"certificate_template__id__exact={obj.pk}", obj.course_count
+        )
+
+    @admin.display(description=_("Preview"))
+    def preview_button(self, obj):
+        if not obj or not obj.pk:
+            return _("Save the template to see the preview.")
+        url = reverse("admin:trainingApp_certificatetemplate_preview", args=[obj.pk])
+        # Un botón por idioma: el PDF sale en el idioma en que lo descarga el trainee
+        return format_html_join(
+            " ",
+            "{}",
+            (
+                (
+                    render_to_string(
+                        "unfold/components/button.html",
+                        {
+                            "href": f"{url}?language={lang}",
+                            "variant": "default",
+                            "attrs": {"target": "_blank", "rel": "noopener"},
+                            "children": format_html(
+                                '<span class="material-symbols-outlined">picture_as_pdf</span> {}',
+                                _("Preview PDF (%(language)s)")
+                                % {"language": lang.upper()},
+                            ),
+                        },
+                    ),
+                )
+                for lang in AVAILABLE_LANGUAGES
+            ),
+        )
+
+    def get_urls(self):
+        return [
+            object_page_url(
+                self, "preview", "preview", admin_views.certificate_template_preview
             )
         ] + super().get_urls()
 
@@ -1260,3 +1369,4 @@ admin.site.register(TrainingBlockAnswer, TrainingBlockAnswerAdmin)
 admin.site.register(TraineeGroup, TraineeGroupAdmin)
 admin.site.register(Course, CourseAdmin)
 admin.site.register(TraineeCourse, TraineeCourseAdmin)
+admin.site.register(CertificateTemplate, CertificateTemplateAdmin)

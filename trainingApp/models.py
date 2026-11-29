@@ -1,7 +1,12 @@
 import datetime
+import re
+import secrets
+from io import BytesIO
+from pathlib import PurePath
 
 from django.core.exceptions import ValidationError
-from django.core.validators import FileExtensionValidator
+from django.core.files.base import ContentFile
+from django.core.validators import FileExtensionValidator, RegexValidator
 from django.db import models, transaction
 from django.db.models import Max, Sum
 from django.db.models.signals import post_delete, pre_delete
@@ -9,6 +14,7 @@ from django.dispatch import receiver
 from django.utils import timezone, translation
 from django.utils.translation import gettext_lazy as _
 from modeltranslation.settings import AVAILABLE_LANGUAGES
+from PIL import Image
 
 from userApp.models import Trainee
 
@@ -735,6 +741,181 @@ class CourseTraining(AutoOrderMixin):
 
 
 # Modelo para Course
+# Variables que se pueden usar en el título y el texto de una plantilla de certificado
+CERTIFICATE_PLACEHOLDERS = ("name", "course", "date")
+PLACEHOLDER_PATTERN = re.compile(r"\{(\w+)\}")
+# WebP se acepta al subir pero se guarda convertido a PNG (ver `webp_to_png`)
+CERTIFICATE_IMAGE_VALIDATORS = [FileExtensionValidator(["png", "jpg", "jpeg", "webp"])]
+CERTIFICATE_IMAGE_FIELDS = ("background", "signer_1_image", "signer_2_image")
+
+
+def webp_to_png(field_file):
+    """
+    Si `field_file` es un WebP recién subido (todavía sin guardar), lo reemplaza por un PNG con
+    el mismo nombre. Conserva la transparencia; el resto del código solo maneja PNG y JPG.
+    """
+    if not field_file or field_file._committed:
+        return
+    if not field_file.name.lower().endswith(".webp"):
+        return
+    field_file.open("rb")
+    field_file.seek(0)
+    with Image.open(field_file) as image:
+        image.load()
+        if image.mode not in ("RGB", "RGBA", "L", "LA"):
+            image = image.convert("RGBA")
+        buffer = BytesIO()
+        image.save(buffer, format="PNG")
+    png_name = f"{PurePath(field_file.name).stem}.png"
+    field_file.save(png_name, ContentFile(buffer.getvalue()), save=False)
+
+
+def validate_certificate_placeholders(text):
+    unknown = sorted(
+        set(PLACEHOLDER_PATTERN.findall(text or "")) - set(CERTIFICATE_PLACEHOLDERS)
+    )
+    if unknown:
+        raise ValidationError(
+            _("Unknown variables: %(unknown)s. You can use: %(allowed)s.")
+            % {
+                "unknown": ", ".join(f"{{{name}}}" for name in unknown),
+                "allowed": ", ".join(
+                    f"{{{name}}}" for name in CERTIFICATE_PLACEHOLDERS
+                ),
+            }
+        )
+
+
+# Textos con que se dibuja el certificado si no hay ninguna plantilla cargada (ver `builtin`)
+CERTIFICATE_BUILTIN_TEXTS = {
+    "en": {
+        "title": "Certificate of completion",
+        "body": "This certifies that {name} has successfully completed the course {course} "
+        "on {date}.",
+    },
+    "es": {
+        "title": "Certificado de aprobación",
+        "body": "Se certifica que {name} completó satisfactoriamente el curso {course} "
+        "el {date}.",
+    },
+}
+
+
+class CertificateTemplate(models.Model):
+    """
+    Diseño de certificado: imagen de fondo (A4 apaisada, con logos y bordes), título, texto con
+    variables y hasta dos firmas. Título, texto y cargos de las firmas son traducibles (EN/ES): el
+    PDF sale en el idioma en que se descarga. Un curso puede elegir una plantilla propia; si no,
+    usa la general (`is_default`) y, si tampoco hay, la incorporada (`builtin`).
+    """
+
+    name = models.CharField(_("name"), max_length=100)
+    is_default = models.BooleanField(
+        _("general template"),
+        default=False,
+        help_text=_(
+            "Used by the courses that have no template of their own. Only one template can be "
+            "the general one."
+        ),
+    )
+    background = models.ImageField(
+        _("background image"),
+        upload_to="certificates/backgrounds",
+        blank=True,
+        validators=CERTIFICATE_IMAGE_VALIDATORS,
+        help_text=_(
+            "A4 landscape PNG, JPG or WebP (3508 × 2480 px recommended) with logos and borders. "
+            "Leave the center free for the text. Without an image a simple border is drawn."
+        ),
+    )
+    # Sin default en el modelo: modeltranslation lo copiaría (en inglés) a todos los idiomas. El
+    # formulario del admin propone los textos de CERTIFICATE_BUILTIN_TEXTS en cada idioma
+    title = models.CharField(
+        _("title"),
+        max_length=150,
+        validators=[validate_certificate_placeholders],
+    )
+    body = models.TextField(
+        _("text"),
+        validators=[validate_certificate_placeholders],
+        help_text=_("Variables: {name} (trainee), {course}, {date} (completion date)."),
+    )
+    text_color = models.CharField(
+        _("text color"),
+        max_length=7,
+        default="#1f2937",
+        validators=[
+            RegexValidator(r"^#[0-9a-fA-F]{6}$", _("Use a hex color like #1f2937."))
+        ],
+    )
+    signer_1_name = models.CharField(_("signer 1: name"), max_length=100, blank=True)
+    signer_1_role = models.CharField(_("signer 1: role"), max_length=150, blank=True)
+    signer_1_image = models.ImageField(
+        _("signer 1: signature"),
+        upload_to="certificates/signatures",
+        blank=True,
+        validators=CERTIFICATE_IMAGE_VALIDATORS,
+        help_text=_("PNG or WebP with a transparent background looks best."),
+    )
+    signer_2_name = models.CharField(_("signer 2: name"), max_length=100, blank=True)
+    signer_2_role = models.CharField(_("signer 2: role"), max_length=150, blank=True)
+    signer_2_image = models.ImageField(
+        _("signer 2: signature"),
+        upload_to="certificates/signatures",
+        blank=True,
+        validators=CERTIFICATE_IMAGE_VALIDATORS,
+    )
+    pub_date = models.DateTimeField(_("created"), auto_now_add=True)
+    modification_date = models.DateTimeField(_("modified"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("certificate template")
+        verbose_name_plural = _("certificate templates")
+
+    def __str__(self):
+        return self.name
+
+    def save(self, *args, **kwargs):
+        for field in CERTIFICATE_IMAGE_FIELDS:
+            webp_to_png(getattr(self, field))
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if self.is_default:
+                CertificateTemplate.objects.filter(is_default=True).exclude(
+                    pk=self.pk
+                ).update(is_default=False)
+
+    @classmethod
+    def builtin(cls):
+        """Plantilla sin guardar (borde simple, textos EN/ES de fábrica) para cuando no hay ninguna."""
+        texts = {
+            f"{field}_{lang}": values[field]
+            for lang, values in CERTIFICATE_BUILTIN_TEXTS.items()
+            for field in ("title", "body")
+        }
+        return cls(name="Built-in", **texts)
+
+    @classmethod
+    def for_course(cls, course):
+        """Plantilla con que se emite el certificado de un curso: la propia, la general o la incorporada."""
+        if course.certificate_template_id:
+            return course.certificate_template
+        return (
+            cls.objects.filter(is_default=True).order_by("id").first() or cls.builtin()
+        )
+
+    def signers(self):
+        """Firmas cargadas (con nombre o imagen), en orden."""
+        signers = []
+        for i in (1, 2):
+            name = getattr(self, f"signer_{i}_name")
+            role = getattr(self, f"signer_{i}_role")
+            image = getattr(self, f"signer_{i}_image")
+            if name or image:
+                signers.append({"name": name, "role": role, "image": image})
+        return signers
+
+
 class Course(models.Model):
     class StateCourse(models.TextChoices):
         Active = "Active", _("Active")
@@ -776,6 +957,18 @@ class Course(models.Model):
         verbose_name=_("final exam"),
         help_text=_(
             "Optional. It is unlocked after completing all the trainings of the course."
+        ),
+    )
+    certificate_template = models.ForeignKey(
+        CertificateTemplate,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="courses",
+        verbose_name=_("certificate template"),
+        help_text=_(
+            "Optional. Trainees who pass the final exam download a certificate with this "
+            "template; without one, the general template is used."
         ),
     )
     # Promedio mínimo requerido de los mejores scores de trainings para habilitar el examen final (por defecto 70%)
@@ -865,3 +1058,60 @@ class TraineeCourse(models.Model):
         if self.run_number > 1:
             return f"{self.trainee} – {self.course} (#{self.run_number})"
         return f"{self.trainee} – {self.course}"
+
+
+# Alfabeto del código del certificado: sin 0/O ni 1/I/L, para dictarlo o tipearlo sin confusiones
+CERTIFICATE_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+CERTIFICATE_CODE_LENGTH = 12
+
+
+def new_certificate_code():
+    return "".join(
+        secrets.choice(CERTIFICATE_CODE_ALPHABET)
+        for _i in range(CERTIFICATE_CODE_LENGTH)
+    )
+
+
+class Certificate(models.Model):
+    """
+    Certificado emitido a un trainee por aprobar un curso (una vuelta, `TraineeCourse`), con un
+    código único que se imprime en el PDF. Guarda una copia del nombre y el curso (EN/ES) al
+    emitirlo, para que el PDF siga diciendo lo mismo aunque después cambien los datos.
+    """
+
+    trainee_course = models.OneToOneField(
+        TraineeCourse,
+        on_delete=models.CASCADE,
+        related_name="certificate",
+        verbose_name=_("progress in the course"),
+    )
+    code = models.CharField(
+        _("certificate code"),
+        max_length=CERTIFICATE_CODE_LENGTH,
+        unique=True,
+        default=new_certificate_code,
+        editable=False,
+    )
+    template = models.ForeignKey(
+        CertificateTemplate,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="certificates",
+        verbose_name=_("certificate template"),
+    )
+    trainee_name = models.CharField(_("trainee"), max_length=300)
+    course_name = models.CharField(_("course"), max_length=200)
+    issued_date = models.DateTimeField(_("issued on"))
+
+    class Meta:
+        verbose_name = _("certificate")
+        verbose_name_plural = _("certificates")
+
+    def __str__(self):
+        return f"{self.trainee_name} – {self.course_name} ({self.formatted_code})"
+
+    @property
+    def formatted_code(self):
+        """Código en grupos de 4 (XXXX-XXXX-XXXX) para mostrarlo."""
+        return "-".join(self.code[i : i + 4] for i in range(0, len(self.code), 4))
